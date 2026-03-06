@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Usuarios - Adalid</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    min-height:100vh;
+    background:#edf1f9;
+    font-family:'Segoe UI',sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:30px 16px;
+  }
+
+  .header {
+    width:100%;
+    max-width:560px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:24px;
+  }
+
+  .logo-icon {
+    width:42px;
+    height:42px;
+    background:#e76e14;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    font-weight:900;
+    color:#fff;
+  }
+
+  .logo-text { font-size:18px; font-weight:800; color:#0a1e46; }
+  .logo-text span { color:#e76e14; }
+  .logo-sub { font-size:11.5px; color:#7a8aaa; margin-top:2px; }
+
+  .stepper {
+    width:100%;
+    max-width:560px;
+    display:flex;
+    align-items:center;
+    margin-bottom:22px;
+  }
+
+  .step {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    flex:1;
+    position:relative;
+    z-index:1;
+  }
+
+  .step-circle {
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:700;
+    border:2.5px solid #d0d8ee;
+    background:#fff;
+    color:#b0bdd8;
+  }
+
+  .step-label {
+    font-size:10.5px;
+    font-weight:600;
+    color:#b0bdd8;
+    margin-top:5px;
+    text-align:center;
+  }
+
+  .step.active .step-circle { border-color:#e76e14; background:#e76e14; color:#fff; }
+  .step.active .step-label { color:#e76e14; }
+  .step.done .step-circle { border-color:#0a1e46; background:#0a1e46; color:#fff; }
+  .step.done .step-label { color:#0a1e46; }
+
+  .step-line {
+    flex:1;
+    height:2.5px;
+    background:#d0d8ee;
+    margin-bottom:20px;
+  }
+
+  .step-line.done { background:#0a1e46; }
+
+  .card {
+    width:100%;
+    max-width:560px;
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 10px 36px rgba(10,30,70,0.12);
+    overflow:hidden;
+  }
+
+  .card-top { background:linear-gradient(135deg,#0a1e46,#1a3a8a); padding:22px 28px; }
+  .card-top h2 { font-size:18px; font-weight:800; color:#fff; margin-bottom:3px; }
+  .card-top p { font-size:12.5px; color:rgba(255,255,255,0.7); }
+
+  .nivel-badge {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    background:rgba(231,110,20,0.2);
+    border:1px solid rgba(231,110,20,0.4);
+    color:#f5a05a;
+    font-size:11px;
+    font-weight:700;
+    padding:3px 10px;
+    border-radius:100px;
+    margin-top:8px;
+  }
+
+  .card-body { padding:28px; }
+
+  .field { margin-bottom:20px; }
+  label.field-label { display:block; font-size:12.5px; font-weight:700; color:#0a1e46; margin-bottom:10px; }
+  .req { color:#e76e14; }
+
+  .input-wrap { position:relative; }
+
+  .input-icon {
+    position:absolute;
+    left:12px;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:15px;
+    opacity:0.45;
+    pointer-events:none;
+  }
+
+  input[type=text], input[type=email], input[type=tel] {
+    width:100%;
+    padding:11px 12px 11px 38px;
+    border:2px solid #d8e2f5;
+    border-radius:10px;
+    color:#0a1e46;
+    font-size:14px;
+    background:#f8faff;
+    outline:none;
+    transition:all 0.25s;
+    font-family:inherit;
+  }
+
+  input:focus {
+    border-color:#1a3a8a;
+    background:#fff;
+    box-shadow:0 0 0 3px rgba(26,58,138,0.1);
+  }
+
+  input.valid { border-color:#22c55e; background:#f0fff4; }
+  input.invalid { border-color:#ef4444; background:#fff5f5; }
+
+  .err {
+    font-size:11.5px;
+    color:#ef4444;
+    margin-top:6px;
+    display:none;
+  }
+
+  .err.show { display:block; }
+
+  .nav {
+    display:flex;
+    justify-content:flex-end;
+    margin-top:24px;
+  }
+
+  .btn-next {
+    padding:11px 28px;
+    border-radius:10px;
+    background:linear-gradient(135deg,#e76e14,#f5900a);
+    border:none;
+    color:#fff;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(231,110,20,0.3);
+    transition:all 0.3s;
+  }
+
+  .btn-next:hover { transform:translateY(-2px); }
+
+  .result {
+    text-align:center;
+    padding:20px 0 8px;
+    display:none;
+  }
+
+  .result.show { display:block; }
+
+  .result-icon {
+    width:88px;
+    height:88px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:40px;
+    margin:0 auto 20px;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    box-shadow:0 10px 26px rgba(34,197,94,0.35);
+  }
+
+  .result h2 { font-size:24px; font-weight:800; color:#0a1e46; margin-bottom:8px; }
+  .result p { font-size:13.5px; color:#7a8aaa; line-height:1.8; max-width:380px; margin:0 auto 16px; }
+
+  .divider {
+    width:46px;
+    height:3px;
+    background:linear-gradient(90deg,#e76e14,#f5900a);
+    border-radius:10px;
+    margin:12px auto 16px;
+  }
+
+  .tag {
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:100px;
+    font-size:11.5px;
+    font-weight:700;
+    background:#dcfce7;
+    color:#15803d;
+    margin-bottom:16px;
+  }
+
+  @media (max-width:520px) {
+    .card-top { padding:18px 18px; }
+    .card-body { padding:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-icon">A</div>
+  <div>
+    <div class="logo-text">ADALID <span>INMARK</span></div>
+    <div class="logo-sub">Registro de informacion de usuarios</div>
+  </div>
+</div>
+
+<div class="stepper">
+  <div class="step active" id="s1"><div class="step-circle">1</div><div class="step-label">Datos</div></div>
+  <div class="step-line" id="l1"></div>
+  <div class="step" id="s2"><div class="step-circle">2</div><div class="step-label">Confirmacion</div></div>
+  <div class="step-line" id="l2"></div>
+  <div class="step" id="s3"><div class="step-circle">3</div><div class="step-label">Resultado</div></div>
+</div>
+
+<div class="card">
+  <div class="card-top">
+    <h2>Formulario de Usuario</h2>
+    <p>Completa los datos basicos del contacto</p>
+    <div class="nivel-badge">Usuario</div>
+  </div>
+
+  <div class="card-body">
+    <form id="formUsuario" novalidate>
+      <div class="field">
+        <label class="field-label" for="nombre">Nombre completo <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">N</span>
+          <input id="nombre" name="nombre" type="text" placeholder="Ej. Juan Perez" required>
+        </div>
+        <div class="err" id="err-nombre">Ingresa el nombre.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="email">Email <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">@</span>
+          <input id="email" name="email" type="email" placeholder="Ej. juan@email.com" required>
+        </div>
+        <div class="err" id="err-email">Ingresa un email valido.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="telefono">Telefono <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">T</span>
+          <input id="telefono" name="telefono" type="tel" placeholder="Ej. +57 300 123 4567" pattern="^\+?[0-9\s\-]{7,20}$" required>
+        </div>
+        <div class="err" id="err-telefono">Ingresa un telefono valido.</div>
+      </div>
+
+      <div class="nav">
+        <button type="submit" class="btn-next">Guardar informacion</button>
+      </div>
+    </form>
+
+    <div class="result" id="resultado">
+      <div class="result-icon">OK</div>
+      <h2>Registro completado</h2>
+      <div class="divider"></div>
+      <p id="resumen"></p>
+      <span class="tag">Datos guardados</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('formUsuario');
+  const resultado = document.getElementById('resultado');
+  const resumen = document.getElementById('resumen');
+
+  function setStep(step) {
+    for (let i = 1; i <= 3; i++) {
+      const s = document.getElementById('s' + i);
+      const l = document.getElementById('l' + i);
+      s.className = 'step' + (i < step ? ' done' : i === step ? ' active' : '');
+      if (l) l.className = 'step-line' + (i < step ? ' done' : '');
+    }
+  }
+
+  function validateField(id, type) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    let ok = el.value.trim().length > 0;
+
+    if (ok && type === 'email') {
+      ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
+    }
+
+    if (ok && type === 'tel') {
+      ok = /^\+?[0-9\s\-]{7,20}$/.test(el.value.trim());
+    }
+
+    el.className = ok ? 'valid' : 'invalid';
+    err.className = 'err' + (ok ? '' : ' show');
+    return ok;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    setStep(2);
+
+    const okNombre = validateField('nombre', 'text');
+    const okEmail = validateField('email', 'email');
+    const okTel = validateField('telefono', 'tel');
+
+    if (!okNombre || !okEmail || !okTel) {
+      setStep(1);
+      return;
+    }
+
+    setStep(3);
+    resumen.innerHTML =
+      '<strong>Nombre:</strong> ' + document.getElementById('nombre').value + '<br>' +
+      '<strong>Email:</strong> ' + document.getElementById('email').value + '<br>' +
+      '<strong>Telefono:</strong> ' + document.getElementById('telefono').value;
+
+    form.style.display = 'none';
+    resultado.classList.add('show');
+  });
+</script>
+</body>
+</html>
+
+
