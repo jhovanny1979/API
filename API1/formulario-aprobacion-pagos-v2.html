@@ -1,0 +1,520 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aprobación de Pagos - Adalid</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100vh; background:#edf1f9;
+    font-family:'Segoe UI',sans-serif;
+    display:flex; flex-direction:column;
+    align-items:center; padding:30px 16px;
+  }
+
+  .header { width:100%; max-width:560px; display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+  .logo-icon { width:42px; height:42px; background:#e76e14; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; color:#fff; }
+  .logo-text { font-size:18px; font-weight:800; color:#0a1e46; }
+  .logo-text span { color:#e76e14; }
+  .logo-sub { font-size:11.5px; color:#7a8aaa; margin-top:2px; }
+
+  /* STEPPER */
+  .stepper { width:100%; max-width:560px; display:flex; align-items:center; margin-bottom:22px; }
+  .step { display:flex; flex-direction:column; align-items:center; flex:1; position:relative; z-index:1; }
+  .step-circle { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; border:2.5px solid #d0d8ee; background:#fff; color:#b0bdd8; transition:all 0.3s; }
+  .step-label { font-size:10.5px; font-weight:600; color:#b0bdd8; margin-top:5px; text-align:center; transition:color 0.3s; }
+  .step.active .step-circle { border-color:#e76e14; background:#e76e14; color:#fff; }
+  .step.active .step-label { color:#e76e14; }
+  .step.done .step-circle { border-color:#0a1e46; background:#0a1e46; color:#fff; }
+  .step.done .step-label { color:#0a1e46; }
+  .step-line { flex:1; height:2.5px; background:#d0d8ee; margin-bottom:20px; transition:background 0.3s; }
+  .step-line.done { background:#0a1e46; }
+
+  /* CARD */
+  .card { width:100%; max-width:560px; background:#fff; border-radius:18px; box-shadow:0 10px 36px rgba(10,30,70,0.12); overflow:hidden; }
+
+  .card-top { background:linear-gradient(135deg,#0a1e46,#1a3a8a); padding:22px 28px; }
+  .card-top h2 { font-size:18px; font-weight:800; color:#fff; margin-bottom:3px; }
+  .card-top p { font-size:12.5px; color:rgba(255,255,255,0.6); }
+  .nivel-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(231,110,20,0.2); border:1px solid rgba(231,110,20,0.4); color:#f5a05a; font-size:11px; font-weight:700; padding:3px 10px; border-radius:100px; margin-top:8px; }
+
+  .card-body { padding:28px; }
+
+  /* FIELDS */
+  .field { margin-bottom:20px; }
+  label.field-label { display:block; font-size:12.5px; font-weight:700; color:#0a1e46; margin-bottom:10px; }
+  .req { color:#e76e14; }
+
+  /* CHECK OPTIONS */
+  .options { display:flex; flex-direction:column; gap:8px; }
+  .opt { display:flex; align-items:center; gap:12px; padding:11px 14px; border:2px solid #d8e2f5; border-radius:10px; cursor:pointer; transition:all 0.2s; background:#f8faff; }
+  .opt:hover { border-color:#e76e14; background:#fff5ed; }
+  .opt.selected { border-color:#0a1e46; background:#eef2ff; }
+  .opt input[type=radio] { display:none; }
+  .opt-dot { width:18px; height:18px; border-radius:50%; border:2.5px solid #d0d8ee; flex-shrink:0; transition:all 0.2s; display:flex; align-items:center; justify-content:center; }
+  .opt.selected .opt-dot { border-color:#0a1e46; background:#0a1e46; }
+  .opt.selected .opt-dot::after { content:''; width:7px; height:7px; border-radius:50%; background:#fff; display:block; }
+  .opt-label { font-size:14px; font-weight:600; color:#0a1e46; }
+
+  /* INPUTS */
+  .input-wrap { position:relative; }
+  .input-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:15px; opacity:0.4; pointer-events:none; }
+  input[type=text], input[type=number], input[type=date], select, textarea {
+    width:100%; padding:11px 12px 11px 38px;
+    border:2px solid #d8e2f5; border-radius:10px;
+    color:#0a1e46; font-size:14px; background:#f8faff;
+    outline:none; transition:all 0.25s; font-family:inherit;
+  }
+  textarea { padding-left:12px; resize:vertical; min-height:70px; line-height:1.5; }
+  input:focus, select:focus, textarea:focus { border-color:#1a3a8a; background:#fff; box-shadow:0 0 0 3px rgba(26,58,138,0.1); }
+  input.valid { border-color:#22c55e; background:#f0fff4; }
+  input.invalid { border-color:#ef4444; background:#fff5f5; }
+
+  .monto-row { display:flex; gap:10px; }
+  .monto-row select { width:110px; flex-shrink:0; padding-left:10px; }
+  .monto-row .input-wrap { flex:1; }
+
+  /* DECISION */
+  .decision-row { display:flex; gap:10px; }
+  .btn-dec { flex:1; padding:12px; border-radius:10px; border:2.5px solid; font-size:14px; font-weight:700; cursor:pointer; background:transparent; transition:all 0.25s; }
+  .btn-dec.approve { border-color:#22c55e; color:#22c55e; }
+  .btn-dec.approve:hover, .btn-dec.approve.on { background:#22c55e; color:#fff; }
+  .btn-dec.reject  { border-color:#ef4444; color:#ef4444; }
+  .btn-dec.reject:hover, .btn-dec.reject.on  { background:#ef4444; color:#fff; }
+
+  /* SUMMARY */
+  .summary { background:#f4f7ff; border:1px solid #d8e2f5; border-radius:10px; padding:16px; margin-bottom:20px; }
+  .sum-title { font-size:11px; font-weight:700; color:#7a8aaa; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; }
+  .sum-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sum-item label { font-size:11px; color:#7a8aaa; font-weight:600; }
+  .sum-item span  { font-size:13px; color:#0a1e46; font-weight:700; display:block; margin-top:1px; }
+
+  /* ERR */
+  .err { font-size:11.5px; color:#ef4444; margin-top:5px; display:none; }
+  .err.show { display:block; }
+
+  /* NAV */
+  .nav { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+  .btn-back { padding:11px 22px; border-radius:10px; border:2px solid #d8e2f5; background:#fff; color:#7a8aaa; font-size:13.5px; font-weight:700; cursor:pointer; transition:all 0.25s; }
+  .btn-back:hover { border-color:#0a1e46; color:#0a1e46; }
+  .btn-next { padding:11px 28px; border-radius:10px; background:linear-gradient(135deg,#e76e14,#f5900a); border:none; color:#fff; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 6px 16px rgba(231,110,20,0.3); transition:all 0.3s; }
+  .btn-next:hover { transform:translateY(-2px); }
+  .btn-primary { padding:11px 28px; border-radius:10px; background:linear-gradient(135deg,#0a1e46,#1a3a8a); border:none; color:#fff; font-size:13.5px; font-weight:700; cursor:pointer; transition:all 0.3s; }
+  .btn-primary:hover { transform:translateY(-2px); }
+
+  /* RESULT */
+  .result { text-align:center; padding:10px 0; }
+  .result-icon { width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:40px; margin:0 auto 20px; animation:popIn 0.5s cubic-bezier(.34,1.56,.64,1); }
+  .result-icon.ok  { background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 10px 26px rgba(34,197,94,0.35); }
+  .result-icon.no  { background:linear-gradient(135deg,#ef4444,#dc2626); box-shadow:0 10px 26px rgba(239,68,68,0.35); }
+  .result h2 { font-size:24px; font-weight:800; color:#0a1e46; margin-bottom:8px; }
+  .result p  { font-size:13.5px; color:#7a8aaa; line-height:1.8; max-width:380px; margin:0 auto 18px; }
+  .result p strong { color:#0a1e46; }
+  .divider { width:46px; height:3px; background:linear-gradient(90deg,#e76e14,#f5900a); border-radius:10px; margin:12px auto 16px; }
+  .tags { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  .tag { padding:5px 12px; border-radius:100px; font-size:11.5px; font-weight:700; }
+  .tag.green { background:#dcfce7; color:#15803d; }
+  .tag.red   { background:#fee2e2; color:#dc2626; }
+  .tag.gray  { background:#f0f4ff; color:#0a1e46; }
+  .btn-reset { padding:11px 28px; border-radius:10px; background:linear-gradient(135deg,#e76e14,#f5900a); border:none; color:#fff; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 6px 16px rgba(231,110,20,0.3); }
+
+  .section { display:none; }
+  .section.active { display:block; }
+
+  @keyframes popIn { 0%{transform:scale(0)} 70%{transform:scale(1.1)} 100%{transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-icon">A</div>
+  <div>
+    <div class="logo-text">ADALID <span>INMARK</span></div>
+    <div class="logo-sub">Aprobación de Pagos a Proveedores</div>
+  </div>
+</div>
+
+<!-- STEPPER -->
+<div class="stepper">
+  <div class="step active" id="s1"><div class="step-circle">1</div><div class="step-label">Solicitud</div></div>
+  <div class="step-line" id="l1"></div>
+  <div class="step" id="s2"><div class="step-circle">2</div><div class="step-label">Nivel 1</div></div>
+  <div class="step-line" id="l2"></div>
+  <div class="step" id="s3"><div class="step-circle">3</div><div class="step-label">Nivel 2</div></div>
+  <div class="step-line" id="l3"></div>
+  <div class="step" id="s4"><div class="step-circle">✓</div><div class="step-label">Resultado</div></div>
+</div>
+
+<div class="card">
+
+  <!-- PASO 1 -->
+  <div class="section active" id="sec1">
+    <div class="card-top">
+      <h2>📋 Datos del Pago</h2>
+      <p>Selecciona el proveedor y completa la información</p>
+      <div class="nivel-badge">👤 Solicitante</div>
+    </div>
+    <div class="card-body">
+
+      <div class="field">
+        <label class="field-label">Proveedor <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">🏢</span>
+          <select id="proveedor" onchange="sel['proveedor']=this.value; document.getElementById('err-proveedor').className='err'">
+            <option value="">Seleccionar proveedor...</option>
+            <option value="PROVEEDOR 1">PROVEEDOR 1</option>
+            <option value="PROVEEDOR 2">PROVEEDOR 2</option>
+            <option value="PROVEEDOR 3">PROVEEDOR 3</option>
+          </select>
+        </div>
+        <div class="err" id="err-proveedor">Selecciona un proveedor.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">N° Factura <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">🧾</span>
+          <input type="text" id="factura" placeholder="Ej. FAC-2024-00123" oninput="chk('factura')">
+        </div>
+        <div class="err" id="err-factura">Ingresa el número de factura.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Fecha de Vencimiento <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">📅</span>
+          <input type="date" id="vencimiento" oninput="chk('vencimiento')">
+        </div>
+        <div class="err" id="err-vencimiento">Selecciona la fecha.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Monto <span class="req">*</span></label>
+        <div class="monto-row">
+          <select id="moneda"><option value="COP">🇨🇴 COP</option><option value="USD">🇺🇸 USD</option><option value="EUR">🇪🇺 EUR</option></select>
+          <div class="input-wrap">
+            <span class="input-icon">💵</span>
+            <input type="number" id="monto" placeholder="0" oninput="chk('monto')">
+          </div>
+        </div>
+        <div class="err" id="err-monto">Ingresa el monto.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Concepto <span class="req">*</span></label>
+        <textarea id="concepto" placeholder="Descripción del servicio o producto..." oninput="chk('concepto')"></textarea>
+        <div class="err" id="err-concepto">Describe el concepto del pago.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Solicitante <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="solicitante" placeholder="Tu nombre completo" oninput="chk('solicitante')">
+        </div>
+        <div class="err" id="err-solicitante">Ingresa tu nombre.</div>
+      </div>
+
+      <div class="nav">
+        <button class="btn-next" onclick="goTo2()">Continuar →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="section" id="sec2">
+    <div class="card-top">
+      <h2>✅ Aprobación Nivel 1</h2>
+      <p>Revisión por Jefe Inmediato</p>
+      <div class="nivel-badge">🔑 Jefe Inmediato</div>
+    </div>
+    <div class="card-body">
+      <div class="summary" id="sum2"></div>
+
+      <div class="field">
+        <label class="field-label">Aprobador <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <select id="aprobador1" onchange="sel['aprobador1']=this.value; document.getElementById('err-aprobador1').className='err'; syncAprobador2Options();">
+            <option value="">Seleccionar aprobador...</option>
+            <option value="SANDRA VIVIANA RAMIREZ">Sandra Viviana Ramírez</option>
+            <option value="JHOVANNY DUEÑAS">Jhovanny Dueñas</option>
+          </select>
+        </div>
+        <div class="err" id="err-aprobador1">Selecciona el aprobador.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Decisión <span class="req">*</span></label>
+        <div class="decision-row">
+          <button class="btn-dec approve" id="ap1" onclick="setDec(1,'aprobado')">✅ Aprobar</button>
+          <button class="btn-dec reject"  id="rj1" onclick="setDec(1,'rechazado')">❌ Rechazar</button>
+        </div>
+        <div class="err" id="err-dec1">Selecciona una decisión.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Comentarios</label>
+        <textarea id="com1" placeholder="Observaciones opcionales..."></textarea>
+      </div>
+
+      <div class="nav">
+        <button class="btn-back" onclick="goTo(1)">← Volver</button>
+        <button class="btn-next" onclick="goTo3()">Continuar →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="section" id="sec3">
+    <div class="card-top">
+      <h2>🏆 Aprobación Nivel 2</h2>
+      <p>Revisión por Gerencia</p>
+      <div class="nivel-badge">🔐 Gerente</div>
+    </div>
+    <div class="card-body">
+      <div class="summary" id="sum3"></div>
+
+      <div class="field">
+        <label class="field-label">Aprobador <span class="req">*</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <select id="aprobador2" onchange="sel['aprobador2']=this.value; document.getElementById('err-aprobador2').className='err'">
+            <option value="">Seleccionar aprobador...</option>
+            <option value="SANDRA VIVIANA RAMIREZ">Sandra Viviana Ramírez</option>
+            <option value="JHOVANNY DUEÑAS">Jhovanny Dueñas</option>
+          </select>
+        </div>
+        <div class="err" id="err-aprobador2">Selecciona el aprobador.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Decisión Final <span class="req">*</span></label>
+        <div class="decision-row">
+          <button class="btn-dec approve" id="ap2" onclick="setDec(2,'aprobado')">✅ Aprobar</button>
+          <button class="btn-dec reject"  id="rj2" onclick="setDec(2,'rechazado')">❌ Rechazar</button>
+        </div>
+        <div class="err" id="err-dec2">Selecciona una decisión.</div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Comentarios</label>
+        <textarea id="com2" placeholder="Observaciones finales..."></textarea>
+      </div>
+
+      <div class="nav">
+        <button class="btn-back" onclick="goTo(2)">← Volver</button>
+        <button class="btn-primary" onclick="finalizar()">Finalizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 4 -->
+  <div class="section" id="sec4">
+    <div class="card-body">
+      <div class="result" id="resultContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const sel = {};
+  const dec = {1:null, 2:null};
+  const GOOGLE_SHEETS_WRITE_URL = 'https://script.google.com/macros/s/AKfycbw0XF5yLFWAtYGczrqoN0mxI4gZ-uidBFKlxSkhbwVa8x69qUxDZr3Jzv35zCHMqQBt/exec';
+
+  function pick(key, val, el) {
+    sel[key] = val;
+    el.closest('.options').querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const err = document.getElementById('err-' + key);
+    if (err) err.className = 'err';
+  }
+
+  function chk(id) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    const ok = el.value.trim().length > 0;
+    el.className = el.value ? (ok ? 'valid' : 'invalid') : '';
+    if (err) err.className = 'err' + (!ok && el.value ? ' show' : '');
+    return ok;
+  }
+
+  function setDec(n, v) {
+    dec[n] = v;
+    document.getElementById('ap'+n).className = 'btn-dec approve' + (v==='aprobado' ? ' on' : '');
+    document.getElementById('rj'+n).className = 'btn-dec reject'  + (v==='rechazado' ? ' on' : '');
+    document.getElementById('err-dec'+n).className = 'err';
+  }
+
+  function syncAprobador2Options() {
+    const aprobador1 = sel.aprobador1 || '';
+    const aprobador2 = document.getElementById('aprobador2');
+    if (!aprobador2) return;
+
+    Array.from(aprobador2.options).forEach((opt, idx) => {
+      if (idx === 0) {
+        opt.disabled = false;
+        opt.hidden = false;
+        return;
+      }
+      const sameUser = aprobador1 && opt.value === aprobador1;
+      opt.disabled = sameUser;
+      opt.hidden = sameUser;
+    });
+
+    if (aprobador2.value === aprobador1) {
+      aprobador2.value = '';
+      sel.aprobador2 = '';
+      document.getElementById('err-aprobador2').className = 'err';
+    }
+  }
+
+  function goTo(n) {
+    document.querySelectorAll('.section').forEach((s,i) => s.classList.toggle('active', i===n-1));
+    for (let i=1; i<=4; i++) {
+      document.getElementById('s'+i).className = 'step' + (i<n?' done':i===n?' active':'');
+      const l = document.getElementById('l'+i);
+      if (l) l.className = 'step-line' + (i<n?' done':'');
+    }
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function sumHTML() {
+    const m = Number(document.getElementById('monto').value).toLocaleString('es-CO');
+    return `<div class="sum-title">📋 Resumen</div>
+    <div class="sum-grid">
+      <div class="sum-item"><label>Proveedor</label><span>${sel.proveedor||'—'}</span></div>
+      <div class="sum-item"><label>Factura</label><span>${document.getElementById('factura').value}</span></div>
+      <div class="sum-item"><label>Monto</label><span>${document.getElementById('moneda').value} ${m}</span></div>
+      <div class="sum-item"><label>Vencimiento</label><span>${document.getElementById('vencimiento').value}</span></div>
+    </div>`;
+  }
+
+  function goTo2() {
+    const fields = ['factura','vencimiento','monto','concepto','solicitante'];
+    const ok = fields.map(chk).every(Boolean);
+    if (!sel.proveedor) { document.getElementById('err-proveedor').className='err show'; return; }
+    if (!ok) return;
+    document.getElementById('sum2').innerHTML = sumHTML();
+    goTo(2);
+  }
+
+  async function goTo3() {
+    if (!sel.aprobador1) { document.getElementById('err-aprobador1').className='err show'; return; }
+    if (!dec[1]) { document.getElementById('err-dec1').className='err show'; return; }
+    if (dec[1]==='rechazado') {
+      const saved = await send();
+      if (!saved) return;
+      showResult('rechazado',1);
+      goTo(4);
+      return;
+    }
+    syncAprobador2Options();
+    document.getElementById('sum3').innerHTML = sumHTML();
+    goTo(3);
+  }
+
+  async function finalizar() {
+    if (!sel.aprobador2) { document.getElementById('err-aprobador2').className='err show'; return; }
+    if (!dec[2]) { document.getElementById('err-dec2').className='err show'; return; }
+    const saved = await send();
+    if (!saved) return;
+    showResult(dec[2], 2);
+    goTo(4);
+  }
+
+  async function send() {
+    if (!GOOGLE_SHEETS_WRITE_URL) {
+      alert('No está configurada la URL de escritura de Google Sheets.');
+      return false;
+    }
+
+    const now = new Date().toLocaleDateString('es-CO');
+    const estado = dec[1]==='rechazado' ? 'RECHAZADO N1' : dec[2]==='rechazado' ? 'RECHAZADO N2' : 'APROBADO';
+    const data = {
+      'Fecha Solicitud': now,
+      'Solicitante':     document.getElementById('solicitante').value,
+      'Proveedor':       sel.proveedor || '—',
+      'N° Factura':      document.getElementById('factura').value,
+      'Fecha Vencimiento': document.getElementById('vencimiento').value,
+      'Moneda':          document.getElementById('moneda').value,
+      'Monto':           document.getElementById('monto').value,
+      'Concepto del Pago': document.getElementById('concepto').value,
+      'Aprobador N1':    sel.aprobador1 || '—',
+      'Decisión N1':     dec[1]==='aprobado' ? 'APROBADO' : 'RECHAZADO',
+      'Comentarios N1':  document.getElementById('com1').value || '—',
+      'Fecha Aprobación N1': now,
+      'Aprobador N2':    sel.aprobador2 || '—',
+      'Decisión N2':     dec[2] ? (dec[2]==='aprobado'?'APROBADO':'RECHAZADO') : '—',
+      'Comentarios N2':  document.getElementById('com2').value || '—',
+      'Fecha Aprobación N2': dec[2] ? now : '—',
+      'Estado Final':    estado
+    };
+
+    try {
+      // no-cors evita bloqueo de CORS con Apps Script y permite enviar desde sitio estatico.
+      await fetch(GOOGLE_SHEETS_WRITE_URL, {
+        method:'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: new URLSearchParams({ payload: JSON.stringify(data) }).toString(),
+        mode: 'no-cors'
+      });
+
+      return true;
+    } catch(e) {
+      console.error(e);
+      const msg = (e && e.message) ? e.message : '';
+      alert(msg || 'No se pudo enviar el registro a Google Sheets.');
+      return false;
+    }
+  }
+  function showResult(status, level) {
+    const ok = status === 'aprobado';
+    const m  = Number(document.getElementById('monto').value).toLocaleString('es-CO');
+    document.getElementById('resultContent').innerHTML = `
+      <div class="result-icon ${ok?'ok':'no'}">${ok?'✅':'❌'}</div>
+      <h2>${ok ? '¡Pago Aprobado!' : 'Pago Rechazado'}</h2>
+      <div class="divider"></div>
+      <p>
+        <strong>Proveedor:</strong> ${sel.proveedor}<br>
+        <strong>Factura:</strong> ${document.getElementById('factura').value} &nbsp;|&nbsp;
+        <strong>Monto:</strong> ${document.getElementById('moneda').value} ${m}<br>
+        ${!ok ? `<strong>Rechazado en:</strong> Nivel ${level}<br>` : ''}
+        <strong>Aprobador N1:</strong> ${sel.aprobador1||'—'}
+        ${sel.aprobador2 ? `<br><strong>Aprobador N2:</strong> ${sel.aprobador2}` : ''}
+      </p>
+      <div class="tags">
+        <div class="tag ${ok?'green':'red'}">${ok?'✅ Aprobado':'❌ Rechazado'}</div>
+        <div class="tag gray">📅 ${new Date().toLocaleDateString('es-CO')}</div>
+      </div>
+      <button class="btn-reset" onclick="resetAll()">➕ Nueva Solicitud</button>`;
+  }
+
+  function resetAll() {
+    Object.keys(sel).forEach(k => delete sel[k]);
+    dec[1]=null; dec[2]=null;
+    document.querySelectorAll('input[type=text],input[type=number],input[type=date],textarea').forEach(el=>{el.value='';el.className='';});
+    document.querySelectorAll('select').forEach(el => { el.selectedIndex = 0; });
+    document.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+    document.querySelectorAll('.btn-dec').forEach(b=>{ b.className='btn-dec '+(b.classList.contains('approve')?'approve':'reject'); });
+    document.querySelectorAll('.err').forEach(e=>e.className='err');
+    syncAprobador2Options();
+    goTo(1);
+  }
+
+  syncAprobador2Options();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
