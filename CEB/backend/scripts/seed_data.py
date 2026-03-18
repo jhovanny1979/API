@@ -25,9 +25,17 @@ def seed_plans(db):
     for code, name, months, price in plans:
         row = db.scalar(select(SubscriptionPlan).where(SubscriptionPlan.code == code))
         if row:
-            row.name = name
-            row.months = months
-            row.price_cop = price
+            # Preserve admin-controlled configuration on restarts.
+            if not row.name:
+                row.name = name
+            if not row.months or int(row.months) < 1:
+                row.months = months
+            if row.price_cop is None or int(row.price_cop) < 0:
+                row.price_cop = price
+            if row.max_images is None or int(row.max_images) < 1:
+                row.max_images = 10
+            if row.max_promotions_month is None or int(row.max_promotions_month) < 1:
+                row.max_promotions_month = 4
             row.is_active = True
             continue
         db.add(

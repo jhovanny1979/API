@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    COMERCIO E-BOGOTÁ — Shared Design System
    ============================================================ */
 
@@ -7,6 +7,10 @@
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-height:  68px;
+  --nav-offset:  calc(var(--nav-height) + var(--safe-top));
   --gold:        #C9A84C;
   --gold-light:  #E2C97E;
   --gold-dim:    #8A6E2F;
@@ -28,15 +32,37 @@
   --font-main:   'Sora', 'Segoe UI', Arial, sans-serif;
 }
 
-html { scroll-behavior: smooth; font-size: 16px; }
+:root.native-app {
+  --safe-top: max(env(safe-area-inset-top, 0px), 34px);
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 56px);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
 
 body {
   background: var(--dark);
   color: var(--text);
   font-family: var(--font-main);
   line-height: 1.6;
+  width: 100%;
+  max-width: 100%;
   overflow-x: hidden;
   min-height: 100vh;
+  padding-bottom: var(--safe-bottom);
+}
+
+html.native-app body {
+  padding-bottom: calc(var(--safe-bottom) + 22px);
+}
+
+html.native-app body.app-tabbar-on {
+  padding-bottom: calc(var(--safe-bottom) + 84px);
 }
 
 /* Noise */
@@ -52,19 +78,26 @@ body::before {
 ::-webkit-scrollbar-track { background: var(--dark); }
 ::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
 
-/* â”€â”€ TYPOGRAPHY â”€â”€ */
+/* ── TYPOGRAPHY ── */
 h1,h2,h3,h4 { font-family: var(--font-main); font-weight: 700; letter-spacing: -.01em; }
 code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 
-/* â”€â”€ NAVIGATION â”€â”€ */
+/* ── NAVIGATION ── */
 .main-nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+  position: fixed; top: var(--safe-top); left: 0; right: 0; z-index: 500;
   height: 68px;
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 5%;
   background: rgba(14,14,14,.9);
   backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--border);
+}
+
+html.native-app .main-nav {
+  top: 0;
+  height: calc(var(--nav-height) + var(--safe-top));
+  padding-top: var(--safe-top);
+  box-shadow: 0 2px 14px rgba(0,0,0,.35);
 }
 
 .nav-logo {
@@ -106,7 +139,29 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 }
 .nav-btn:hover { background: var(--gold-light) !important; }
 
-/* â”€â”€ BUTTONS â”€â”€ */
+.nav-toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  margin-left: auto;
+}
+.nav-toggle-bar {
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold-light);
+  display: block;
+}
+
+/* ── BUTTONS ── */
 .btn {
   display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--font-main);
@@ -149,7 +204,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
 
-/* â”€â”€ FORM ELEMENTS â”€â”€ */
+/* ── FORM ELEMENTS ── */
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 
 .form-label {
@@ -202,7 +257,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
   border-color: var(--red);
 }
 
-/* â”€â”€ CARD â”€â”€ */
+/* ── CARD ── */
 .card {
   background: var(--dark-2);
   border: 1px solid var(--border);
@@ -210,7 +265,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
   padding: 32px;
 }
 
-/* â”€â”€ SECTION LABELS â”€â”€ */
+/* ── SECTION LABELS ── */
 .eyebrow {
   display: inline-flex; align-items: center; gap: 10px;
   font-family: var(--font-main);
@@ -220,7 +275,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 }
 .eyebrow::before { content: '//'; opacity: .5; }
 
-/* â”€â”€ ALERTS / TOASTS â”€â”€ */
+/* ── ALERTS / TOASTS ── */
 .alert {
   display: flex; align-items: center; gap: 12px;
   padding: 14px 18px; border-radius: 8px;
@@ -234,6 +289,14 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 #toast-container {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   z-index: 9000; display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+
+html.native-app #toast-container {
+  bottom: calc(var(--safe-bottom) + 14px);
+}
+
+html.native-app body.app-tabbar-on #toast-container {
+  bottom: calc(var(--safe-bottom) + 74px);
 }
 
 .toast {
@@ -254,7 +317,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
   to   { opacity: 1; transform: none; }
 }
 
-/* â”€â”€ BADGE â”€â”€ */
+/* ── BADGE ── */
 .badge {
   display: inline-flex; align-items: center;
   padding: 3px 10px; border-radius: 20px;
@@ -266,7 +329,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 .badge-red     { background: rgba(229,85,85,.12);  color: #E55; }
 .badge-muted   { background: var(--dark-3); color: var(--text-muted); }
 
-/* â”€â”€ DIVIDER â”€â”€ */
+/* ── DIVIDER ── */
 .divider { height: 1px; background: var(--border); margin: 24px 0; }
 .divider-text {
   display: flex; align-items: center; gap: 14px; color: var(--text-muted);
@@ -276,7 +339,7 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
   content: ''; flex: 1; height: 1px; background: var(--border);
 }
 
-/* â”€â”€ REVEAL ANIMATION â”€â”€ */
+/* ── REVEAL ANIMATION ── */
 .reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
 .reveal.visible { opacity: 1; transform: none; }
 .d1 { transition-delay: .08s; }
@@ -285,20 +348,118 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 .d4 { transition-delay: .32s; }
 .d5 { transition-delay: .4s; }
 
-/* â”€â”€ WHATSAPP FAB â”€â”€ */
+/* ── WHATSAPP FAB ── */
 .whatsapp-fab {
-  position: fixed; bottom: 24px; right: 24px; z-index: 400;
+  position: fixed; bottom: calc(24px + var(--safe-bottom)); right: 24px; z-index: 400;
   width: 54px; height: 54px; border-radius: 50%;
-  background: #25D366;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  border: 1px solid rgba(201,168,76,.55);
   display: flex; align-items: center; justify-content: center;
   text-decoration: none;
-  box-shadow: 0 6px 20px rgba(37,211,102,.35);
+  box-shadow: 0 8px 24px rgba(201,168,76,.36);
   transition: transform .2s, box-shadow .2s;
 }
-.whatsapp-fab:hover { transform: scale(1.1); box-shadow: 0 10px 30px rgba(37,211,102,.45); }
-.whatsapp-fab svg { width: 26px; height: 26px; fill: white; }
+.whatsapp-fab:hover { transform: scale(1.1); box-shadow: 0 12px 30px rgba(201,168,76,.5); }
+.whatsapp-fab svg { width: 26px; height: 26px; fill: #111111; }
 
-/* â”€â”€ FOOTER â”€â”€ */
+html.native-app body.app-tabbar-on .whatsapp-fab {
+  bottom: calc(var(--safe-bottom) + 72px);
+}
+
+/* App-like bottom tab bar (APK native mode). */
+.app-tabbar {
+  display: none;
+}
+
+.app-tabbar .app-tab {
+  text-decoration: none;
+}
+
+/* Native app shell: always app-style navigation, no web hamburger/menu */
+html.native-app .nav-toggle {
+  display: none !important;
+}
+
+html.native-app .main-nav .nav-menu {
+  display: none !important;
+}
+
+html.native-app .main-nav {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+html.native-app .main-nav .nav-logo {
+  max-width: 100%;
+}
+
+html.native-app .main-nav .nav-brand {
+  font-size: .98rem;
+}
+
+/* Show tabbar in native app even if WebView reports wider viewport */
+html.native-app .app-tabbar {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--safe-bottom) + 8px);
+  z-index: 750;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(14, 14, 14, .96);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 26px rgba(0,0,0,.55);
+  backdrop-filter: blur(12px);
+}
+
+html.native-app .app-tabbar .app-tab {
+  min-width: 0;
+  border-radius: 11px;
+  padding: 7px 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-muted);
+  transition: background .2s, color .2s;
+}
+
+html.native-app .app-tabbar .app-tab-ico {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.native-app .app-tabbar .app-tab-ico svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.native-app .app-tabbar .app-tab-label {
+  font-size: .58rem;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.native-app .app-tabbar .app-tab.active {
+  color: var(--gold-light);
+  background: rgba(201,168,76,.12);
+}
+
+/* ── FOOTER ── */
 .site-footer {
   background: var(--dark-2);
   border-top: 1px solid var(--border);
@@ -340,8 +501,12 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
 }
 .social-icons a:hover { border-color: var(--gold-dim); color: var(--gold); }
 
-/* â”€â”€ RESPONSIVE â”€â”€ */
+/* ── RESPONSIVE ── */
 @media (max-width: 900px) {
+  :root {
+    --nav-height: 62px;
+  }
+
   .main-nav { padding: 0 12px; }
   .logo-svg { width: 30px; height: 30px; }
   .nav-brand { font-size: 1.02rem; white-space: nowrap; }
@@ -390,3 +555,221 @@ code { font-family: var(--font-main); font-size: .85em; color: var(--gold); }
   .nav-menu a { padding: 5px 7px; font-size: .62rem; }
 }
 
+@media (max-width: 900px) {
+  .main-nav,
+  .page-wrap,
+  #panelScreen,
+  .biz-page,
+  .panel-layout,
+  .panel-content,
+  .biz-body,
+  .admin-wrap,
+  .admin-content {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .page-wrap,
+  #panelScreen,
+  .biz-page {
+    padding-top: var(--nav-offset) !important;
+  }
+  .panel-sidebar {
+    top: var(--nav-offset) !important;
+    height: calc(100vh - var(--nav-offset)) !important;
+  }
+  .biz-aside {
+    top: calc(20px + var(--safe-top)) !important;
+  }
+  .main-nav {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .nav-brand {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .main-nav .nav-logo {
+    min-width: 0;
+    max-width: calc(100vw - 110px);
+  }
+  .main-nav .nav-logo .nav-brand {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .main-nav .nav-menu {
+    display: none;
+    position: fixed;
+    top: var(--nav-offset);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+    background: rgba(14,14,14,0.98);
+    border-bottom: 1px solid var(--border);
+    max-height: calc(100vh - var(--nav-offset));
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 600;
+  }
+  .main-nav.menu-open .nav-menu {
+    display: flex;
+  }
+  .main-nav .nav-menu li {
+    width: 100%;
+  }
+  .main-nav .nav-menu a {
+    display: block;
+    width: 100%;
+    font-size: .82rem;
+    padding: 10px 12px;
+    letter-spacing: .04em;
+  }
+  .main-nav .nav-menu .nav-btn {
+    text-align: center;
+    padding: 11px 12px !important;
+  }
+  body.nav-open {
+    overflow: hidden;
+  }
+
+  html.native-app .page-wrap,
+  html.native-app #panelScreen,
+  html.native-app .biz-page {
+    padding-top: calc(var(--nav-offset) + 8px) !important;
+    padding-bottom: calc(var(--safe-bottom) + 18px) !important;
+  }
+
+  html.native-app .panel-sidebar {
+    top: calc(var(--nav-offset) + 8px) !important;
+    height: calc(100vh - var(--nav-offset) - var(--safe-bottom) - 8px) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  html.native-app .main-nav {
+    height: calc(var(--nav-height) + var(--safe-top));
+    padding: var(--safe-top) 10px 0 10px;
+  }
+
+  html.native-app .main-nav .nav-logo {
+    max-width: calc(100vw - 68px);
+  }
+
+  html.native-app .main-nav .nav-brand {
+    font-size: .98rem;
+  }
+
+  html.native-app .main-nav .nav-menu {
+    top: var(--nav-offset);
+    padding-bottom: calc(var(--safe-bottom) + 12px);
+  }
+
+  html.native-app .main-nav .nav-menu a {
+    font-size: .86rem;
+    padding: 12px;
+  }
+
+  html.native-app .whatsapp-fab {
+    right: 14px;
+    bottom: calc(var(--safe-bottom) + 12px);
+  }
+
+  /* In APK/mobile, use bottom tabbar for options instead of hamburger. */
+  html.native-app .nav-toggle {
+    display: none !important;
+  }
+
+  html.native-app .main-nav .nav-menu {
+    display: none !important;
+  }
+
+  html.native-app .main-nav {
+    justify-content: flex-start;
+  }
+
+  html.native-app .main-nav .nav-logo {
+    max-width: 100%;
+  }
+
+  html.native-app .app-tabbar {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--safe-bottom) + 8px);
+    z-index: 750;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    border-radius: 16px;
+    background: rgba(14, 14, 14, .96);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 26px rgba(0,0,0,.55);
+    backdrop-filter: blur(12px);
+  }
+
+  html.native-app .app-tabbar .app-tab {
+    min-width: 0;
+    border-radius: 11px;
+    padding: 7px 5px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text-muted);
+    transition: background .2s, color .2s;
+  }
+
+  html.native-app .app-tabbar .app-tab-ico {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  html.native-app .app-tabbar .app-tab-ico svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  html.native-app .app-tabbar .app-tab-label {
+    font-size: .58rem;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html.native-app .app-tabbar .app-tab.active {
+    color: var(--gold-light);
+    background: rgba(201,168,76,.12);
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --nav-height: 58px;
+  }
+
+  html.native-app .main-nav .nav-logo {
+    max-width: calc(100vw - 62px);
+  }
+
+  html.native-app .main-nav .nav-brand {
+    font-size: .9rem;
+  }
+}

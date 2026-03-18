@@ -124,8 +124,29 @@ class PromotionCreateIn(BaseModel):
     title: str = Field(min_length=3, max_length=180)
     content_html: str = Field(min_length=3)
     image_path: str = ''
+    images: list['PromotionImageIn'] = Field(default_factory=list)
     starts_at: date | None = None
     ends_at: date | None = None
+
+
+class PromotionUpdateIn(BaseModel):
+    title: str = Field(min_length=3, max_length=180)
+    content_html: str = Field(min_length=3)
+    image_path: str = ''
+    images: list['PromotionImageIn'] = Field(default_factory=list)
+    starts_at: date | None = None
+    ends_at: date | None = None
+
+
+class PromotionImageIn(BaseModel):
+    file_path: str = Field(min_length=1, max_length=255)
+    description: str = Field(default='', max_length=500)
+
+
+class PromotionImageOut(BaseModel):
+    file_path: str
+    description: str = ''
+    position: int = 0
 
 
 class PromotionOut(BaseModel):
@@ -134,11 +155,59 @@ class PromotionOut(BaseModel):
     title: str
     content_html: str
     image_path: str
+    images: list[PromotionImageOut] = Field(default_factory=list)
     status: str
     published_at: datetime | None
     starts_at: date | None
     ends_at: date | None
     relaunch_count: int
+
+
+class WAContactIn(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    email: str = Field(default='', max_length=255)
+    phone: str = Field(min_length=7, max_length=40)
+
+
+class WAContactOut(BaseModel):
+    id: UUID
+    business_id: UUID
+    name: str
+    email: str
+    phone: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class WAPromotionIn(BaseModel):
+    emoji: str = Field(default='🔥', min_length=1, max_length=16)
+    title: str = Field(min_length=1, max_length=180)
+    msg: str = Field(min_length=1)
+    image_path: str = ''
+
+
+class WAPromotionOut(BaseModel):
+    id: UUID
+    business_id: UUID
+    emoji: str
+    title: str
+    msg: str
+    image_path: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class WASendLogIn(BaseModel):
+    promo_id: UUID
+    contact_id: UUID
+
+
+class WASendLogOut(BaseModel):
+    id: UUID
+    business_id: UUID
+    promo_id: UUID
+    contact_id: UUID
+    sent_at: datetime
 
 
 class PlanOut(BaseModel):
@@ -149,6 +218,47 @@ class PlanOut(BaseModel):
     price_cop: int
     max_images: int
     max_promotions_month: int
+
+
+class CurrentSubscriptionOut(BaseModel):
+    status: str
+    plan_name: str
+    plan_code: str
+    price_cop: int
+    max_images: int
+    max_promotions_month: int
+    started_at: datetime | None
+    expires_at: datetime | None
+    is_trial: bool
+    trial_days: int | None = None
+
+
+class AdminPlanUpdateIn(BaseModel):
+    id: UUID
+    price_cop: int = Field(ge=0)
+
+
+class AdminLimitsUpdateIn(BaseModel):
+    max_images: int = Field(ge=1, le=1000)
+    max_promotions_month: int = Field(ge=1, le=1000)
+
+
+class PlatformSettingsOut(BaseModel):
+    trial_days: int
+    expiry_notice_days: int
+    notify_expiration_alert: bool
+    notify_new_registration: bool
+    notify_payment_confirmation: bool
+    notify_weekly_summary: bool
+
+
+class AdminPlatformSettingsIn(BaseModel):
+    trial_days: int = Field(ge=1, le=365)
+    expiry_notice_days: int = Field(ge=1, le=365)
+    notify_expiration_alert: bool
+    notify_new_registration: bool
+    notify_payment_confirmation: bool
+    notify_weekly_summary: bool
 
 
 class ActivateCodeIn(BaseModel):

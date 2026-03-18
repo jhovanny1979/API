@@ -1,0 +1,155 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Comercio e-Bogotá · Conexión</title>
+  <style>
+    :root{--bg:#0e0e0e;--card:#161616;--line:rgba(201,168,76,.22);--gold:#c9a84c;--txt:#f0ede6;--muted:#9a8f7a}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:min(440px,100%);background:linear-gradient(180deg,#181818,#121212);border:1px solid var(--line);border-radius:16px;padding:22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    h1{margin:0 0 8px;font-size:1.2rem}
+    p{margin:0 0 14px;color:var(--muted);font-size:.92rem;line-height:1.5}
+    .row{display:flex;gap:8px}
+    input{flex:1;min-width:0;background:#1f1f1f;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 12px;color:var(--txt);font-size:.95rem;outline:none}
+    input:focus{border-color:var(--gold)}
+    button{background:var(--gold);border:none;border-radius:10px;padding:11px 14px;font-weight:700;color:#111;cursor:pointer}
+    .btn-line{background:transparent;border:1px solid var(--line);color:var(--txt)}
+    .stack{display:flex;flex-direction:column;gap:10px}
+    .meta{font-size:.8rem;color:var(--muted)}
+    .ok{color:#2ecc71}.err{color:#e55}
+  </style>
+</head>
+<body>
+  <section class="card">
+    <h1>Conectar App por Wi‑Fi</h1>
+    <p>Ingresa la IP de tu PC (misma red Wi‑Fi) para abrir Comercio e‑Bogotá.</p>
+    <div class="stack">
+      <div class="row">
+        <input id="ipInput" placeholder="Ej: 192.168.10.12" />
+        <button id="btnOpen">Abrir</button>
+      </div>
+      <div class="row">
+        <button class="btn-line" id="btnTest" style="flex:1">Probar conexión</button>
+        <button class="btn-line" id="btnDefault" style="flex:1">Usar IP sugerida</button>
+      </div>
+      <div id="msg" class="meta">Esperando acción…</div>
+      <div id="hint" class="meta"></div>
+    </div>
+  </section>
+
+  <script>
+    (function(){
+      const msg = document.getElementById('msg');
+      const hint = document.getElementById('hint');
+      const input = document.getElementById('ipInput');
+      const btnOpen = document.getElementById('btnOpen');
+      const btnTest = document.getElementById('btnTest');
+      const btnDefault = document.getElementById('btnDefault');
+
+      const KEY = 'ceb_front_host';
+      let suggested = '';
+
+      function setMsg(text, type){
+        msg.textContent = text;
+        msg.className = 'meta ' + (type || '');
+      }
+
+      function getHost(){ return String((input.value || '').trim()); }
+
+      function makeFrontUrl(host){ return `http://${host}:5500/index.html?app=1`; }
+      function makeHealthUrl(host){ return `http://${host}:5500/health/live`; }
+      function makeProbeImageUrl(host){ return `http://${host}:5500/favicon.ico?ts=${Date.now()}`; }
+
+      function pingImage(host){
+        return new Promise((resolve) => {
+          const img = new Image();
+          let done = false;
+          const finish = (ok) => {
+            if (done) return;
+            done = true;
+            resolve(ok);
+          };
+          const timer = setTimeout(() => finish(false), 3500);
+          img.onload = () => { clearTimeout(timer); finish(true); };
+          img.onerror = () => { clearTimeout(timer); finish(false); };
+          img.src = makeProbeImageUrl(host);
+        });
+      }
+
+      async function ping(host){
+        const imageOk = await pingImage(host);
+        if (imageOk) return true;
+        try {
+          await fetch(makeHealthUrl(host), { mode:'no-cors', cache:'no-store' });
+          return true;
+        } catch (e){
+          return false;
+        }
+      }
+
+      async function openHost(){
+        const host = getHost();
+        if(!host){ setMsg('Ingresa una IP válida.', 'err'); return; }
+        setMsg('Intentando conexión…', '');
+        const ok = await ping(host);
+        localStorage.setItem(KEY, host);
+        if(!ok){
+          setMsg('No se pudo validar, pero se abrirá igual. Si falla, revisa START_CEB_MOVIL.bat y firewall.', 'err');
+        } else {
+          setMsg('Conexión OK. Abriendo plataforma…', 'ok');
+        }
+        location.replace(makeFrontUrl(host));
+      }
+
+      async function testHost(){
+        const host = getHost();
+        if(!host){ setMsg('Ingresa una IP primero.', 'err'); return; }
+        setMsg('Probando…', '');
+        const ok = await ping(host);
+        setMsg(ok ? 'Conexión correcta.' : 'No responde esa IP/puerto.', ok ? 'ok' : 'err');
+      }
+
+      async function loadSuggested(){
+        try {
+          const r = await fetch('./host-config.json', { cache:'no-store' });
+          if(r.ok){
+            const cfg = await r.json();
+            suggested = String(cfg.host || '').trim();
+          }
+        } catch(e){}
+        const saved = String(localStorage.getItem(KEY) || '').trim();
+        input.value = saved || suggested;
+        if (suggested) {
+          hint.textContent = `IP sugerida por build: ${suggested}`;
+        }
+
+        // Auto-intento una sola vez
+        const first = input.value.trim();
+        if(first){
+          const ok = await ping(first);
+          if(ok){
+            localStorage.setItem(KEY, first);
+            setMsg('Conexión automática OK. Abriendo…', 'ok');
+            location.replace(makeFrontUrl(first));
+            return;
+          }
+        }
+        setMsg('Sin conexión automática. Puedes probar manualmente la IP.', '');
+      }
+
+      btnOpen.addEventListener('click', openHost);
+      btnTest.addEventListener('click', testHost);
+      btnDefault.addEventListener('click', () => {
+        if(!suggested){ setMsg('No hay IP sugerida en esta build.', 'err'); return; }
+        input.value = suggested;
+        setMsg('IP sugerida cargada.', '');
+      });
+      input.addEventListener('keydown', (e) => { if(e.key === 'Enter') openHost(); });
+
+      loadSuggested();
+    })();
+  </script>
+</body>
+</html>

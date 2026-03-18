@@ -130,6 +130,50 @@ class Promotion(Base, TimestampMixin):
     relaunch_count: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class PromotionImage(Base, TimestampMixin):
+    __tablename__ = 'promotion_images'
+    __table_args__ = (UniqueConstraint('promotion_id', 'position', name='uq_promotion_image_position'),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    promotion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('promotions.id', ondelete='CASCADE'), index=True)
+    file_path: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default='')
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WAContact(Base, TimestampMixin):
+    __tablename__ = 'wa_contacts'
+    __table_args__ = (UniqueConstraint('business_id', 'phone', name='uq_wa_contact_business_phone'),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('businesses.id', ondelete='CASCADE'), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(255), default='')
+    phone: Mapped[str] = mapped_column(String(40))
+
+
+class WAPromotionTemplate(Base, TimestampMixin):
+    __tablename__ = 'wa_promotion_templates'
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('businesses.id', ondelete='CASCADE'), index=True)
+    emoji: Mapped[str] = mapped_column(String(16), default='🔥')
+    title: Mapped[str] = mapped_column(String(180))
+    message_text: Mapped[str] = mapped_column(Text)
+    image_path: Mapped[str] = mapped_column(String(255), default='')
+
+
+class WAPromotionSend(Base):
+    __tablename__ = 'wa_promotion_sends'
+    __table_args__ = (UniqueConstraint('template_id', 'contact_id', name='uq_wa_template_contact'),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('businesses.id', ondelete='CASCADE'), index=True)
+    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('wa_promotion_templates.id', ondelete='CASCADE'), index=True)
+    contact_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('wa_contacts.id', ondelete='CASCADE'), index=True)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
 class SubscriptionPlan(Base):
     __tablename__ = 'subscription_plans'
 
@@ -142,6 +186,18 @@ class SubscriptionPlan(Base):
     max_promotions_month: Mapped[int] = mapped_column(Integer, default=4)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class PlatformSetting(Base, TimestampMixin):
+    __tablename__ = 'platform_settings'
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    trial_days: Mapped[int] = mapped_column(Integer, default=30)
+    expiry_notice_days: Mapped[int] = mapped_column(Integer, default=5)
+    notify_expiration_alert: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_new_registration: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_payment_confirmation: Mapped[bool] = mapped_column(Boolean, default=False)
+    notify_weekly_summary: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class Subscription(Base, TimestampMixin):

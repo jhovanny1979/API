@@ -7,7 +7,7 @@ if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 set "MODE=%~1"
 if "%MODE%"=="" set "MODE=sqlite"
 set "BIND_HOST=%~2"
-if "%BIND_HOST%"=="" set "BIND_HOST=127.0.0.1"
+if "%BIND_HOST%"=="" set "BIND_HOST=0.0.0.0"
 
 set "BACKEND_DIR=%ROOT%\backend"
 set "FRONT_DIR=%ROOT%\comercioebogota_3\comercioebogota"
@@ -65,13 +65,15 @@ start "CEB_FRONTEND" powershell -NoExit -ExecutionPolicy Bypass -File "%FRONT_SC
 ping 127.0.0.1 -n 2 > nul
 start "" "http://127.0.0.1:5500/index.html" >nul 2>&1
 
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "$all = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '169.254*' -and $_.IPAddress -ne '127.0.0.1' -and $_.AddressState -eq 'Preferred' }; $private = $all | Where-Object { $_.IPAddress -match '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)' }; $routeIf = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric,InterfaceMetric | Select-Object -First 1).InterfaceIndex; $ip = $null; if($routeIf){ $ip = ($private | Where-Object { $_.InterfaceIndex -eq $routeIf } | Select-Object -First 1 -ExpandProperty IPAddress) }; if(-not $ip){ $ip = ($private | Sort-Object InterfaceMetric | Select-Object -First 1 -ExpandProperty IPAddress) }; if(-not $ip){ $ip = ($all | Sort-Object InterfaceMetric | Select-Object -First 1 -ExpandProperty IPAddress) }; if(-not $ip){$ip='127.0.0.1'}; Write-Output $ip"`) do set "LAN_IP=%%i"
+if "%LAN_IP%"=="" set "LAN_IP=127.0.0.1"
+
 echo.
 echo Frontend: http://%BIND_HOST%:5500/index.html
 echo Backend:  http://%BIND_HOST%:8000
 echo Swagger:  http://%BIND_HOST%:8000/docs
-if /I not "%BIND_HOST%"=="127.0.0.1" (
-  echo [INFO] Prueba en celular con: http://TU_IP_LOCAL:5500
-)
+echo LAN URL:  http://%LAN_IP%:5500/index.html
+echo API LAN:  http://%LAN_IP%:8000/health/live
 echo.
 echo Para detener todo, ejecuta: STOP_CEB.bat
 

@@ -2,17 +2,18 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Negocio &mdash; Comercio e-Bogot&aacute;</title>
   <script>
     if (location.protocol === 'file:') {
       const page = location.pathname.split('/').pop() || 'index.html';
-      const target = 'http://127.0.0.1:5500/' + page + location.search + location.hash;
+      const storedHost = localStorage.getItem('ceb_front_host') || '127.0.0.1';
+      const target = 'http://' + storedHost + ':5500/' + page + location.search + location.hash;
       location.replace(target);
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20260317c" />
   <style>
 
     /* ── PAGE STRUCTURE ── */
@@ -182,16 +183,26 @@
       border-radius: var(--radius-lg);
       overflow: hidden;
       display: flex;
+      cursor: pointer;
       transition: border-color .2s, transform .2s;
     }
     .promo-card:hover { border-color: var(--gold-dim); transform: translateY(-2px); }
-    .promo-card-img {
+    .promo-card-media {
       width: 180px; flex-shrink: 0;
+      min-height: 132px;
+      display: flex;
+      align-items: stretch;
+      background: linear-gradient(135deg, var(--dark-3), var(--dark-4));
+    }
+    .promo-card-img {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       display: block;
     }
     .promo-card-img-placeholder {
-      width: 180px; flex-shrink: 0;
+      width: 100%;
+      height: 100%;
       background: linear-gradient(135deg, var(--dark-3), var(--dark-4));
       display: flex; align-items: center; justify-content: center;
       font-size: 2.5rem;
@@ -205,6 +216,9 @@
       font-size: .65rem; color: var(--gold);
       letter-spacing: .14em; text-transform: uppercase;
       margin-bottom: 8px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .promo-card-title {
       font-family: var(--font-main);
@@ -222,6 +236,120 @@
       padding: 40px; text-align: center;
       border: 1px dashed var(--border); border-radius: var(--radius);
       color: var(--text-muted); font-size: .875rem;
+    }
+
+    /* Promotion modal */
+    #promoModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.82);
+    }
+    #promoModal.open { display: flex; }
+    .promo-modal-card {
+      width: min(560px, 94vw);
+      max-height: 86vh;
+      overflow: auto;
+      background: linear-gradient(135deg, var(--dark-2), var(--dark-3));
+      border: 1px solid var(--gold-dim);
+      border-radius: 14px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.52);
+      padding: 14px 14px 16px;
+    }
+    .promo-modal-close {
+      border: 1px solid var(--border);
+      background: var(--dark-3);
+      color: var(--gold-light);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: .92rem;
+      float: right;
+    }
+    .promo-modal-title {
+      font-family: var(--font-main);
+      font-size: 1.18rem;
+      font-weight: 600;
+      margin: 2px 0 4px;
+      clear: both;
+    }
+    .promo-modal-date {
+      font-family: var(--font-main);
+      font-size: .64rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .promo-modal-content {
+      color: var(--text);
+      font-size: .86rem;
+      line-height: 1.55;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .02);
+    }
+    .promo-modal-gallery-main {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--dark-4);
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .promo-modal-gallery-main img {
+      width: 100%;
+      max-height: 250px;
+      object-fit: contain;
+      display: block;
+      background: #000;
+    }
+    .promo-modal-gallery-empty {
+      color: var(--text-muted);
+      text-align: center;
+      font-size: .85rem;
+      padding: 26px;
+    }
+    .promo-modal-img-desc {
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: .78rem;
+      line-height: 1.45;
+      min-height: 18px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(201, 168, 76, .05);
+    }
+    .promo-modal-thumbs {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+      gap: 6px;
+    }
+    .promo-modal-thumb {
+      border: 2px solid transparent;
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--dark-3);
+      cursor: pointer;
+      padding: 0;
+    }
+    .promo-modal-thumb.active { border-color: var(--gold); }
+    .promo-modal-thumb img {
+      width: 100%;
+      height: 58px;
+      object-fit: cover;
+      display: block;
     }
 
     /* ── ASIDE CARD ── */
@@ -282,6 +410,24 @@
       box-shadow: 0 4px 16px rgba(37,211,102,.25);
     }
     .wa-btn:hover { background: #1ebe5a; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(37,211,102,.35); }
+    .map-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(201,168,76,.12);
+      color: var(--gold-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 16px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: .85rem;
+      margin-top: 10px;
+      transition: all .2s;
+    }
+    .map-btn:hover {
+      background: rgba(201,168,76,.2);
+      border-color: var(--gold-dim);
+      transform: translateY(-1px);
+    }
 
     /* Direct link box */
     .link-box {
@@ -366,6 +512,106 @@
       font-size: .72rem; font-weight: 600; letter-spacing: .06em;
     }
 
+    /* Native app layout: force mobile-first composition even if WebView width is reported large */
+    html.native-app .biz-page {
+      padding-top: var(--nav-offset);
+    }
+    html.native-app .biz-hero-inner {
+      max-width: 100%;
+      padding: 20px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 12px;
+    }
+    html.native-app .biz-logo-wrap {
+      width: 86px;
+      height: 86px;
+      border-radius: 16px;
+    }
+    html.native-app .biz-cat-row,
+    html.native-app .biz-meta-row {
+      justify-content: flex-start;
+    }
+    html.native-app .biz-name {
+      font-size: clamp(1.65rem, 7vw, 2.3rem);
+      line-height: 1.08;
+      margin-bottom: 10px;
+    }
+    html.native-app .biz-body {
+      max-width: 100%;
+      width: 100%;
+      padding: 18px 12px calc(var(--safe-bottom) + 112px);
+      display: grid;
+      grid-template-columns: 1fr !important;
+      gap: 14px;
+      align-items: stretch;
+      box-sizing: border-box;
+    }
+    html.native-app .biz-aside {
+      position: static !important;
+      top: auto !important;
+    }
+    html.native-app .biz-section {
+      margin-bottom: 22px;
+    }
+    html.native-app .biz-section-title {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+    }
+    html.native-app .gallery-featured,
+    html.native-app .gallery-empty {
+      aspect-ratio: 4 / 3;
+    }
+    html.native-app .gallery-strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    html.native-app .promo-card {
+      flex-direction: column;
+      border-radius: 12px;
+    }
+    html.native-app .promo-card-media {
+      width: 100%;
+      min-height: 148px;
+    }
+    html.native-app .promo-card-img,
+    html.native-app .promo-card-img-placeholder {
+      width: 100%;
+      height: 148px;
+    }
+    html.native-app .promo-card-body {
+      padding: 14px;
+    }
+    html.native-app .promo-card-title {
+      font-size: 1.05rem;
+    }
+    html.native-app .aside-card {
+      padding: 14px;
+      border-radius: 12px;
+    }
+    html.native-app .contact-row {
+      font-size: .82rem;
+    }
+    html.native-app .link-box {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    html.native-app .copy-btn,
+    html.native-app .wa-btn,
+    html.native-app .map-btn {
+      width: 100%;
+      justify-content: center;
+    }
+    html.native-app .social-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     /* ── RESPONSIVE ── */
     @media (max-width: 900px) {
       .biz-body { grid-template-columns: 1fr; }
@@ -374,11 +620,49 @@
       .biz-cat-row { justify-content: center; }
       .biz-meta-row { justify-content: center; }
       .promo-card { flex-direction: column; }
-      .promo-card-img, .promo-card-img-placeholder { width: 100%; height: 200px; }
+      .promo-card-media { width: 100%; min-height: 150px; }
+      .promo-card-img, .promo-card-img-placeholder { width: 100%; height: 150px; }
+      .promo-modal-card { width: min(500px, 95vw); padding: 12px; }
     }
     @media (max-width: 600px) {
       .biz-logo-wrap { width: 90px; height: 90px; border-radius: 16px; }
       .gallery-strip { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .biz-body { padding: 28px 4% 60px; gap: 24px; }
+      .biz-section { margin-bottom: 34px; }
+      .biz-section-title { font-size: 1.25rem; flex-direction: column; align-items: flex-start; gap: 6px; }
+      .aside-card { padding: 18px; }
+      .gallery-featured, .gallery-empty { aspect-ratio: 4/3; }
+      .promo-card-body { padding: 16px; }
+      .promo-card-title { font-size: 1.12rem; }
+      .promo-card-media { min-height: 122px; }
+      .promo-card-img, .promo-card-img-placeholder { height: 122px; }
+      #dirWrap { padding: 42px 12px calc(var(--safe-bottom) + 96px) !important; }
+      #dirFilters { grid-template-columns: 1fr !important; }
+      #dirMeta { flex-direction: column; align-items: stretch !important; gap: 10px; }
+      #dirClearFilters { width: 100%; }
+      #dirGrid {
+        grid-template-columns: 1fr !important;
+        width: 100%;
+      }
+      #dirGrid > a {
+        display: block;
+        width: 100%;
+        min-width: 0;
+      }
+      #dirGrid .dir-card { width: 100%; box-sizing: border-box; }
+    }
+    @media (max-width: 420px) {
+      .biz-hero-inner { padding: 30px 4% 24px; gap: 18px; }
+      .biz-name { font-size: clamp(1.5rem, 8vw, 2.1rem); }
+      .biz-meta-row { gap: 10px; }
+      .contact-row { font-size: .8rem; }
+      .wa-btn, .map-btn { width: 100%; }
+      #dirGrid { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 760px) {
+      html.native-app .biz-body { padding-bottom: calc(var(--safe-bottom) + 112px); }
     }
   </style>
 </head>
@@ -414,7 +698,17 @@
   <div class="lb-counter" id="lbCounter">1 / 1</div>
 </div>
 
-<script src="js/app.js"></script>
+<div id="promoModal" aria-hidden="true">
+  <div class="promo-modal-card">
+    <button class="promo-modal-close" type="button" onclick="closePromoModal()">x</button>
+    <div id="promoModalDate" class="promo-modal-date"></div>
+    <div id="promoModalTitle" class="promo-modal-title"></div>
+    <div id="promoModalContent" class="promo-modal-content"></div>
+    <div id="promoModalMedia"></div>
+  </div>
+</div>
+
+<script src="js/app.js?v=20260317c"></script>
 <script>
 // ─────────────────────────────────────────────────────────────
 // DEMO DATA — shown when no localStorage match is found
@@ -477,7 +771,8 @@ function buildLink(slug) {
 
 
 function getBackendOrigin() {
-  const apiBase = localStorage.getItem('ceb_api_base') || 'http://127.0.0.1:8000/api/v1';
+  const runtimeHost = (window.location && window.location.hostname) ? window.location.hostname : '127.0.0.1';
+  const apiBase = localStorage.getItem('ceb_api_base') || ('http://' + runtimeHost + ':8000/api/v1');
   return String(apiBase).replace(/\/?api\/v1\/?$/i, '');
 }
 
@@ -543,6 +838,19 @@ function firstNonEmpty() {
   return '';
 }
 
+function fixMojibakeText(value) {
+  var text = String(value || '');
+  var rules = [
+    [/\u00C3\u00A1/g, '\u00E1'], [/\u00C3\u00A9/g, '\u00E9'], [/\u00C3\u00AD/g, '\u00ED'], [/\u00C3\u00B3/g, '\u00F3'], [/\u00C3\u00BA/g, '\u00FA'], [/\u00C3\u00B1/g, '\u00F1'],
+    [/\u00C3\u0081/g, '\u00C1'], [/\u00C3\u0089/g, '\u00C9'], [/\u00C3\u008D/g, '\u00CD'], [/\u00C3\u0093/g, '\u00D3'], [/\u00C3\u009A/g, '\u00DA'], [/\u00C3\u0091/g, '\u00D1'],
+    [/\u00C2\u00A1/g, '\u00A1'], [/\u00C2\u00BF/g, '\u00BF'], [/\u00C2\u00B7/g, '\u00B7'],
+    [/\u00E2\u20AC\u201C/g, '\u2013'], [/\u00E2\u20AC\u201D/g, '\u2014'],
+    [/\u00F0\u0178\u201C\u008D/g, '\u{1F4CD}'], [/\u00F0\u0178\u201C\u00B1/g, '\u{1F4F1}'], [/\u00F0\u0178\u203A\u00B5/g, '\u{1F6F5}'],
+  ];
+  rules.forEach(function (rule) { text = text.replace(rule[0], rule[1]); });
+  return text.replace(/\uFFFD/g, '').trim();
+}
+
 function normalizeHorario(input) {
   const fallback = { L: true, M: true, X: true, J: true, V: true, S: false, D: false, apertura: '08:00', cierre: '18:00' };
   if (!input) return fallback;
@@ -591,6 +899,14 @@ function buildWhatsAppUrl(raw) {
   return `https://wa.me/${withCountry}`;
 }
 
+function buildMapsUrl(address, locality) {
+  const parts = [address, locality, 'Bogota', 'Colombia']
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+  if (!parts.length) return '';
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parts.join(', '))}`;
+}
+
 function normalizeNegocio(data, slug, fallbackSession) {
   const source = (data && typeof data === 'object') ? data : {};
   const session = (fallbackSession && typeof fallbackSession === 'object') ? fallbackSession : null;
@@ -600,13 +916,13 @@ function normalizeNegocio(data, slug, fallbackSession) {
   const promosSource = firstNonEmpty(source.promos, session && session.promos, isOwnBusiness ? Store.get('promos', []) : []);
 
   return {
-    nombre: firstNonEmpty(source.nombre, source.name, source.business_name, session && session.nombre, 'Mi Negocio'),
+    nombre: fixMojibakeText(firstNonEmpty(source.nombre, source.name, source.business_name, session && session.nombre, 'Mi Negocio')),
     slug: firstNonEmpty(source.slug, slug, slugify(firstNonEmpty(source.nombre, source.name, ''))),
-    categoria: firstNonEmpty(source.categoria, source.category, session && session.categoria, ''),
-    localidad: firstNonEmpty(source.localidad, source.locality, session && session.localidad, ''),
-    direccion: firstNonEmpty(source.direccion, source.dir, source.address, session && session.dir, session && session.direccion, ''),
-    descripcion: firstNonEmpty(source.descripcion, source.description, session && session.descripcion, ''),
-    whatsapp: firstNonEmpty(source.whatsapp, source.wp, source.phone, source.telefono, session && session.wp, session && session.whatsapp, ''),
+    categoria: fixMojibakeText(firstNonEmpty(source.categoria, source.category, session && session.categoria, '')),
+    localidad: fixMojibakeText(firstNonEmpty(source.localidad, source.locality, session && session.localidad, '')),
+    direccion: fixMojibakeText(firstNonEmpty(source.direccion, source.dir, source.address, session && session.dir, session && session.direccion, '')),
+    descripcion: fixMojibakeText(firstNonEmpty(source.descripcion, source.description, session && session.descripcion, '')),
+    whatsapp: fixMojibakeText(firstNonEmpty(source.whatsapp, source.wp, source.phone, source.telefono, session && session.wp, session && session.whatsapp, '')),
     horario: normalizeHorario(firstNonEmpty(source.horario, source.hours, session && session.horario, null)),
     domicilios: Boolean(source.domicilios ?? source.has_delivery ?? (session && session.domicilios)),
     redes: normalizeRedes(source.redes || source.socials || source, session),
@@ -621,7 +937,7 @@ function normalizeNegocio(data, slug, fallbackSession) {
     ),
     galeria: Array.isArray(gallerySource) ? gallerySource : [],
     promos: Array.isArray(promosSource) ? promosSource : [],
-    plan: firstNonEmpty(source.plan, source.subscription_status, Store.get('user', {}).plan, 'GRATIS'),
+    plan: fixMojibakeText(firstNonEmpty(source.plan, source.subscription_status, Store.get('user', {}).plan, 'GRATIS')),
   };
 }
 
@@ -655,6 +971,8 @@ function buildNegocioFromSession(data, slug) {
 // ─────────────────────────────────────────────────────────────
 let lbImages = [];
 let lbIndex = 0;
+let promoModalItems = [];
+let promoModalImageIndex = 0;
 
 function renderPage(neg) {
   neg = normalizeNegocio(neg, firstNonEmpty(neg && neg.slug, ''), Store.get('negocio', null));
@@ -672,9 +990,31 @@ function renderPage(neg) {
         estado: firstNonEmpty(p && p.estado, p && p.status, ''),
         publicado: firstNonEmpty(p && p.publicado, p && p.published_at, ''),
         fecha: firstNonEmpty(p && p.fecha, p && p.starts_at, ''),
-        img: resolveAssetUrl(firstNonEmpty(p && p.img, p && p.image_path, '')),
+        images: (Array.isArray(p && p.images) ? p.images : [])
+          .map((img, idx) => ({
+            file_path: firstNonEmpty(img && img.file_path, img && img.path, ''),
+            description: firstNonEmpty(img && img.description, ''),
+            position: Number(firstNonEmpty(img && img.position, idx) || idx),
+          }))
+          .filter((img) => !!img.file_path)
+          .slice(0, 3),
+        img: '',
       }))
     : [];
+  promos.forEach((p) => {
+    if (!p.images.length) {
+      const fallbackPath = firstNonEmpty(p.img, p.image_path, '');
+      if (fallbackPath) {
+        p.images = [{ file_path: fallbackPath, description: '', position: 0 }];
+      }
+    }
+    p.images = p.images.map((img, idx) => ({
+      file_path: resolveAssetUrl(firstNonEmpty(img && img.file_path, '')),
+      description: firstNonEmpty(img && img.description, ''),
+      position: Number(firstNonEmpty(img && img.position, idx) || idx),
+    }));
+    p.img = p.images.length ? p.images[0].file_path : '';
+  });
 
   const galeriaRaw = Array.isArray(neg.galeria) ? neg.galeria : [];
   const galeria = galeriaRaw.map(resolveAssetUrl).filter(Boolean);
@@ -692,8 +1032,11 @@ function renderPage(neg) {
   const redesHTML   = buildRedesHTML(neg.redes);
   const waHref = buildWhatsAppUrl(neg.whatsapp);
   const hasWhatsapp = !!waHref;
+  const mapHref = buildMapsUrl(neg.direccion, neg.localidad);
+  const hasMap = !!mapHref;
+  const locationLabel = [neg.direccion, neg.localidad].filter(Boolean).join(', ');
 
-  document.title = `${neg.nombre} — Comercio e-Bogotá`;
+  document.title = `${neg.nombre} - Comercio e-Bogotá`;
 
   document.getElementById('bizPage').innerHTML = `
 
@@ -705,15 +1048,15 @@ function renderPage(neg) {
         <div class="biz-info">
           <div class="biz-cat-row">
             ${neg.categoria ? `<span class="badge badge-gold">${neg.categoria}</span>` : ''}
-            ${neg.localidad ? `<span class="badge badge-muted">📍 ${neg.localidad}</span>` : ''}
-            ${neg.domicilios ? `<span class="delivery-tag">🛵 Con domicilios</span>` : ''}
+            ${neg.localidad ? `<span class="badge badge-muted">&#128205; ${neg.localidad}</span>` : ''}
+            ${neg.domicilios ? `<span class="delivery-tag">&#128757; Con domicilios</span>` : ''}
             <span class="biz-status ${isOpen?'open':'close'}">${isOpen?'Abierto ahora':'Cerrado ahora'}</span>
           </div>
           <h1 class="biz-name">${neg.nombre}</h1>
           ${neg.descripcion ? `<p class="biz-desc">${neg.descripcion}</p>` : ''}
           <div class="biz-meta-row">
-            ${neg.direccion ? `<div class="biz-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${neg.direccion}</div>` : ''}
-            ${neg.horario ? `<div class="biz-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${neg.horario.apertura || '—'} – ${neg.horario.cierre || '—'}</div>` : ''}
+            ${neg.direccion ? `<div class="biz-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${hasMap ? `<a href="${mapHref}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px dashed var(--border);padding-bottom:1px">${neg.direccion}</a>` : neg.direccion}</div>` : ''}
+            ${neg.horario ? `<div class="biz-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${neg.horario.apertura || '-'} - ${neg.horario.cierre || '-'}</div>` : ''}
             <div class="biz-meta-item">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
               <span class="badge badge-gold" style="font-size:.65rem;padding:2px 8px">${neg.plan||'ACTIVO'}</span>
@@ -757,14 +1100,15 @@ function renderPage(neg) {
           <div class="aside-card-title">Contacto</div>
           ${hasWhatsapp ? `
             <div class="contact-row">
-              <div class="cr-icon">📱</div>
+              <div class="cr-icon">&#128241;</div>
               <span>${neg.whatsapp}</span>
             </div>
             <a class="wa-btn" href="${waHref}" target="_blank" rel="noopener noreferrer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.372 0 12c0 2.116.553 4.103 1.522 5.83L.044 23.95l6.263-1.643A11.954 11.954 0 0012 24c6.628 0 12-5.372 12-12S18.627 0 12 0zM12 22c-1.84 0-3.57-.497-5.063-1.364l-.363-.214-3.718.975.99-3.63-.237-.374A9.953 9.953 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
               Contactar por WhatsApp
             </a>` : '<div class="contact-row"><span style="color:var(--text-muted);font-size:.85rem">Sin contacto registrado</span></div>'}
-          ${neg.direccion ? `<div class="contact-row"><div class="cr-icon">📍</div><span>${neg.direccion}${neg.localidad?', '+neg.localidad:''}</span></div>` : ''}
+          ${locationLabel ? `<div class="contact-row"><div class="cr-icon">&#128205;</div>${hasMap ? `<a href="${mapHref}" target="_blank" rel="noopener noreferrer">${locationLabel}</a>` : `<span>${locationLabel}</span>`}</div>` : ''}
+          ${hasMap ? `<a class="map-btn" href="${mapHref}" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>Abrir ubicacion en Maps</a>` : ''}
         </div>
 
         <!-- Hours -->
@@ -795,7 +1139,7 @@ function renderPage(neg) {
 
         <!-- Back link -->
         <div style="text-align:center;margin-top:4px">
-          <a href="index.html" style="font-size:.78rem;color:var(--text-muted);text-decoration:none">← Volver a Comercio e-Bogotá</a>
+          <a href="index.html" style="font-size:.78rem;color:var(--text-muted);text-decoration:none">&larr; Volver a Comercio e-Bogotá</a>
         </div>
 
       </div>
@@ -812,7 +1156,7 @@ function renderPage(neg) {
 // ─────────────────────────────────────────────────────────────
 function buildGalleryHTML(galeria) {
   if (!galeria.length) {
-    return `<div class="gallery-empty"><div class="ge-icon">📷</div><div>Este negocio aún no ha subido imágenes de sus productos o servicios.</div></div>`;
+    return `<div class="gallery-empty"><div class="ge-icon">&#128247;</div><div>Este negocio aún no ha subido imágenes de sus productos o servicios.</div></div>`;
   }
   const featured = galeria[0];
   const extras   = galeria.slice(1);
@@ -820,7 +1164,7 @@ function buildGalleryHTML(galeria) {
     <div class="gallery-layout">
       <div class="gallery-featured" onclick="openLightbox(0)">
         <img id="galleryFeatured" src="${featured}" alt="Imagen principal" />
-        <div class="gallery-featured-overlay"><span class="gfo-text">Ver galería completa →</span></div>
+        <div class="gallery-featured-overlay"><span class="gfo-text">Ver galería completa &rarr;</span></div>
       </div>
       ${extras.length ? `
       <div class="gallery-strip" id="galleryStrip">
@@ -856,20 +1200,114 @@ function buildPromosHTML(promos) {
         return status === 'PUBLICADO' || status === 'PUBLISHED' || !!(p && p.publicado);
       })
     : [];
+  promoModalItems = active;
   if (!active.length) {
-    return `<div class="promo-empty"><div style="font-size:1.8rem;margin-bottom:10px">📣</div>Este negocio no tiene promociones activas esta semana.<br><small>¡Vuelve pronto para descubrir sus ofertas!</small></div>`;
+    return `<div class="promo-empty"><div style="font-size:1.8rem;margin-bottom:10px">&#128227;</div>Este negocio no tiene promociones activas esta semana.<br><small>Vuelve pronto para descubrir sus ofertas.</small></div>`;
   }
-  return `<div class="promo-cards">${active.map(p => `
-    <div class="promo-card">
-      ${p.img
-        ? `<img class="promo-card-img" src="${p.img}" alt="${p.titulo}" />`
-        : `<div class="promo-card-img-placeholder">🏷️</div>`}
+
+  return `<div class="promo-cards">${active.map((p, idx) => {
+    const promoImg = resolveAssetUrl(firstNonEmpty(p && p.img, p && p.image_path, ''));
+    const promoTitle = firstNonEmpty(p && p.titulo, 'Promocion');
+    const mediaHtml = promoImg
+      ? `<img class="promo-card-img" src="${promoImg}" alt="${promoTitle}" onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='flex';}" /><div class="promo-card-img-placeholder" style="display:none">&#127991;</div>`
+      : `<div class="promo-card-img-placeholder">&#127991;</div>`;
+
+    return `
+    <div class="promo-card" role="button" tabindex="0" onclick="openPromoModal(${idx})" onkeydown="if(event.key==='Enter'){openPromoModal(${idx});}">
+      <div class="promo-card-media">${mediaHtml}</div>
       <div class="promo-card-body">
-        <div class="promo-card-date">✦ PROMOCIÓN ACTIVA · ${p.publicado||p.fecha||''}</div>
+        <div class="promo-card-date">&#10022; PROMOCION ACTIVA &middot; ${p.publicado || p.fecha || ''}</div>
         <div class="promo-card-title">${p.titulo}</div>
-        <div class="promo-card-content">${p.contenido||''}</div>
+        <div class="promo-card-content">${p.contenido || ''}</div>
+        ${Array.isArray(p.images) && p.images.length ? `<div style="font-size:.72rem;color:var(--gold);margin-top:8px">Ver detalle (${p.images.length} imagen${p.images.length > 1 ? 'es' : ''})</div>` : ''}
       </div>
-    </div>`).join('')}</div>`;
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function getPromoModalImages(promo) {
+  const rows = Array.isArray(promo && promo.images) ? promo.images : [];
+  const list = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i] || {};
+    const filePath = resolveAssetUrl(firstNonEmpty(row.file_path, row.path, ''));
+    if (!filePath) continue;
+    list.push({
+      file_path: filePath,
+      description: firstNonEmpty(row.description, ''),
+      position: Number(firstNonEmpty(row.position, i) || i),
+    });
+  }
+  if (!list.length) {
+    const fallback = resolveAssetUrl(firstNonEmpty(promo && promo.img, promo && promo.image_path, ''));
+    if (fallback) list.push({ file_path: fallback, description: '', position: 0 });
+  }
+  return list.slice(0, 3);
+}
+
+function renderPromoModalImage(images, index) {
+  const media = document.getElementById('promoModalMedia');
+  if (!media) return;
+  if (!images.length) {
+    media.innerHTML = '<div class="promo-modal-gallery-empty">Esta promoción no tiene imágenes cargadas.</div>';
+    return;
+  }
+  const safeIndex = Math.max(0, Math.min(index, images.length - 1));
+  promoModalImageIndex = safeIndex;
+  const current = images[safeIndex];
+  const safeDesc = String(current.description || '').trim();
+  media.innerHTML = `
+    <div class="promo-modal-gallery-main">
+      <img id="promoModalMainImg" src="${current.file_path}" alt="Imagen promocion" />
+    </div>
+    <div class="promo-modal-img-desc" id="promoModalImgDesc">${safeDesc || 'Sin descripcion para esta imagen.'}</div>
+    <div class="promo-modal-thumbs">
+      ${images.map((img, idx) => `
+        <button type="button" class="promo-modal-thumb ${idx === safeIndex ? 'active' : ''}" onclick="setPromoModalImage(${idx})">
+          <img src="${img.file_path}" alt="Imagen ${idx + 1}" />
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function setPromoModalImage(index) {
+  const promo = promoModalItems[promoModalIndex];
+  const images = getPromoModalImages(promo);
+  renderPromoModalImage(images, Number(index || 0));
+}
+
+function openPromoModal(index) {
+  const modal = document.getElementById('promoModal');
+  if (!modal) return;
+  if (!promoModalItems.length) return;
+  const safePromoIndex = Math.max(0, Math.min(Number(index || 0), promoModalItems.length - 1));
+  promoModalIndex = safePromoIndex;
+  const promo = promoModalItems[safePromoIndex] || {};
+  const title = firstNonEmpty(promo.titulo, promo.title, 'Promocion');
+  const dateText = firstNonEmpty(promo.publicado, promo.fecha, '');
+  const content = firstNonEmpty(promo.contenido, promo.content_html, '');
+  const images = getPromoModalImages(promo);
+
+  const titleEl = document.getElementById('promoModalTitle');
+  const dateEl = document.getElementById('promoModalDate');
+  const contentEl = document.getElementById('promoModalContent');
+  if (titleEl) titleEl.textContent = title;
+  if (dateEl) dateEl.textContent = dateText ? `Promocion activa - ${dateText}` : 'Promocion activa';
+  if (contentEl) contentEl.innerHTML = content || '';
+  renderPromoModalImage(images, 0);
+
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePromoModal() {
+  const modal = document.getElementById('promoModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -918,7 +1356,7 @@ function buildHorarioHTML(horario) {
     const open    = horario[k];
     return `<tr class="${isToday?'today':''}">
       <td>${name}${isToday?' <em style="font-size:.68rem;color:var(--gold)">(hoy)</em>':''}</td>
-      <td class="${open?'':'hours-closed'}">${open?(horario.apertura+' – '+horario.cierre):'Cerrado'}</td>
+      <td class="${open?'':'hours-closed'}">${open?(horario.apertura+' - '+horario.cierre):'Cerrado'}</td>
     </tr>`;
   }).join('');
   return `<table class="hours-table"><tbody>${rows}</tbody></table>`;
@@ -940,8 +1378,24 @@ function buildRedesHTML(redes) {
 // EMOJIS PER CATEGORY
 // ─────────────────────────────────────────────────────────────
 function getCategoryEmoji(cat) {
-  const map = { 'Panaderías':'🥖','Ferreterías':'🔧','Restaurantes':'🍽️','Peluquerías':'✂️','Droguerías':'💊','Veterinarias':'🐾','Floristerías':'🌸','Barberías':'💈','Talleres mecánicos':'🔩','Fruterías y verduras':'🥦','Almacenes de ropa':'👗','Almacenes de calzado':'👟' };
-  return map[cat] || '🏪';
+  const key = String(cat || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const map = {
+    'Panaderias': '&#129360;',
+    'Ferreterias': '&#128295;',
+    'Restaurantes': '&#127869;',
+    'Peluquerias': '&#9986;',
+    'Droguerias': '&#128138;',
+    'Veterinarias': '&#128062;',
+    'Floristerias': '&#127800;',
+    'Barberias': '&#128137;',
+    'Talleres mecanicos': '&#128295;',
+    'Fruterias y verduras': '&#129365;',
+    'Almacenes de ropa': '&#128087;',
+    'Almacenes de calzado': '&#128095;',
+    'Carnicerias': '&#129385;',
+    'Comercio': '&#127980;',
+  };
+  return map[key] || '&#127980;';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -951,9 +1405,9 @@ function copyLink() {
   const url = document.getElementById('linkUrl')?.textContent;
   if (!url) return;
   navigator.clipboard.writeText(url).then(() => {
-    showToast('¡Enlace copiado al portapapeles! ✓', 'success');
+    showToast('Enlace copiado al portapapeles.', 'success');
     const btn = document.querySelector('.copy-btn');
-    if (btn) { btn.textContent = '¡Copiado!'; setTimeout(() => btn.textContent = 'Copiar', 2000); }
+    if (btn) { btn.textContent = 'Copiado'; setTimeout(() => btn.textContent = 'Copiar', 2000); }
   }).catch(() => {
     showToast('Copia manualmente: ' + url, 'info', 5000);
   });
@@ -982,11 +1436,19 @@ function lbNavigate(dir) {
 document.getElementById('lightbox').addEventListener('click', function(e) {
   if (e.target === this) closeLightbox();
 });
+document.getElementById('promoModal').addEventListener('click', function(e) {
+  if (e.target === this) closePromoModal();
+});
 document.addEventListener('keydown', e => {
-  if (!document.getElementById('lightbox').classList.contains('open')) return;
-  if (e.key === 'Escape')     closeLightbox();
-  if (e.key === 'ArrowRight') lbNavigate(1);
-  if (e.key === 'ArrowLeft')  lbNavigate(-1);
+  const lightboxOpen = document.getElementById('lightbox').classList.contains('open');
+  const promoOpen = document.getElementById('promoModal').classList.contains('open');
+  if (!lightboxOpen && !promoOpen) return;
+  if (e.key === 'Escape') {
+    if (lightboxOpen) closeLightbox();
+    if (promoOpen) closePromoModal();
+  }
+  if (lightboxOpen && e.key === 'ArrowRight') lbNavigate(1);
+  if (lightboxOpen && e.key === 'ArrowLeft') lbNavigate(-1);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -995,18 +1457,18 @@ document.addEventListener('keydown', e => {
 function renderNotFound(slug) {
   document.getElementById('bizPage').innerHTML = `
     <div class="not-found">
-      <div style="font-size:3rem">🔍</div>
+      <div style="font-size:3rem">&#128269;</div>
       <h2>Negocio <em>no encontrado</em></h2>
       <p>No encontramos un negocio registrado con el identificador <code>${slug}</code>. Verifica el enlace o busca el negocio desde la página principal.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">
         <a href="index.html" class="btn btn-gold">Ir a la plataforma</a>
-        <a href="panel.html" class="btn btn-outline">Soy el propietario →</a>
+        <a href="panel.html" class="btn btn-outline">Soy el propietario &rarr;</a>
       </div>
       <div style="margin-top:32px;padding:20px;background:var(--dark-2);border:1px solid var(--border);border-radius:var(--radius-lg);max-width:480px;text-align:left">
         <div class="eyebrow" style="margin-bottom:10px">Prueba estos negocios demo</div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <a href="negocio.html?empresa=panaderia-san-jose" style="color:var(--gold);text-decoration:none;font-size:.85rem">🥖 Panadería San José (Kennedy)</a>
-          <a href="negocio.html?empresa=ferreteria-el-perno" style="color:var(--gold);text-decoration:none;font-size:.85rem">🔧 Ferretería El Perno (Puente Aranda)</a>
+          <a href="negocio.html?empresa=panaderia-san-jose" style="color:var(--gold);text-decoration:none;font-size:.85rem">&#129366; Panadería San José (Kennedy)</a>
+          <a href="negocio.html?empresa=ferreteria-el-perno" style="color:var(--gold);text-decoration:none;font-size:.85rem">&#128295; Ferretería El Perno (Puente Aranda)</a>
         </div>
       </div>
     </div>`;
@@ -1077,22 +1539,7 @@ async function renderDirectory() {
   }
 
   function cleanText(v) {
-    return String(v || '')
-      .replace(/á/g, 'á')
-      .replace(/é/g, 'é')
-      .replace(/í/g, 'í')
-      .replace(/ó/g, 'ó')
-      .replace(/ú/g, 'ú')
-      .replace(/ñ/g, 'ñ')
-      .replace(/Á/g, 'Á')
-      .replace(/É/g, 'É')
-      .replace(/Í/g, 'Í')
-      .replace(/Ó/g, 'Ó')
-      .replace(/Ú/g, 'Ú')
-      .replace(/Ñ/g, 'Ñ')
-      .replace(/·/g, '·')
-      .replace(/–/g, '–')
-      .replace(/—/g, '—')
+    return fixMojibakeText(v)
       .replace(/\uFFFD/g, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
@@ -1112,10 +1559,10 @@ async function renderDirectory() {
     const categoria = esc(cleanText(n.categoria || n.category || ''));
     const localidad = esc(cleanText(n.localidad || n.locality || ''));
     const logo = esc(n.logo || '');
-    const icon = esc(getCategoryEmoji(n.categoria || n.category || ''));
+    const icon = getCategoryEmoji(n.categoria || n.category || '');
     return `
-      <a href="negocio.html?empresa=${slug}" style="text-decoration:none">
-        <div style="background:var(--dark-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;transition:border-color .2s,transform .2s;display:flex;align-items:center;gap:16px" onmouseover="this.style.borderColor='var(--gold-dim)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='';this.style.transform=''">
+      <a href="negocio.html?empresa=${slug}" style="display:block;width:100%;text-decoration:none;color:inherit">
+        <div class="dir-card" style="background:var(--dark-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;transition:border-color .2s,transform .2s;display:flex;align-items:center;gap:16px;box-sizing:border-box;width:100%" onmouseover="this.style.borderColor='var(--gold-dim)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='';this.style.transform=''">
           <div style="width:52px;height:52px;border-radius:12px;background:var(--dark-3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;overflow:hidden">${logo ? `<img src="${logo}" style="width:100%;height:100%;object-fit:cover" />` : `${icon}`}</div>
           <div style="min-width:0">
             <div style="font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nombre}</div>
@@ -1159,12 +1606,12 @@ async function renderDirectory() {
 
   document.title = 'Directorio - Comercio e-Bogota';
   document.getElementById('bizPage').innerHTML = `
-    <div style="max-width:1100px;margin:0 auto;padding:60px 5% 80px">
+    <div id="dirWrap" style="max-width:1100px;margin:0 auto;padding:60px 5% 80px;box-sizing:border-box;width:100%">
       <div class="eyebrow" style="margin-bottom:12px">Directorio</div>
       <h1 style="font-family:var(--font-main);font-size:clamp(2rem,4vw,3rem);font-weight:400;margin-bottom:8px">Negocios en <em style="font-style:italic;color:var(--gold-light)">Bogot&aacute;</em></h1>
       <p style="color:var(--text-muted);margin-bottom:24px;font-size:.9rem">Encuentra comercios, tiendas y servicios locales en tu ciudad.</p>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">
+      <div id="dirFilters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">
         <input id="dirSearchName" class="form-input" placeholder="Buscar por nombre de empresa" />
         <select id="dirSearchLocality" class="form-input">
           <option value="">Todas las localidades</option>
@@ -1174,7 +1621,7 @@ async function renderDirectory() {
         </select>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div id="dirMeta" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
         <div id="dirCount" style="font-size:.78rem;color:var(--text-muted)"></div>
         <button id="dirClearFilters" class="btn btn-outline btn-sm">Limpiar filtros</button>
       </div>
@@ -1244,4 +1691,5 @@ async function renderDirectory() {
 </script>
 </body>
 </html>
+
 

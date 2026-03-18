@@ -3,9 +3,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.models.entities import Business, BusinessHour, BusinessImage, Promotion
+from app.models.entities import Business, BusinessHour, BusinessImage, Promotion, PromotionImage, SubscriptionPlan
 from app.models.enums import PromotionStatusEnum
-from app.schemas.api import BusinessHourOut, PromotionOut, PublicBusinessCardOut, PublicBusinessOut
+from app.schemas.api import (
+    BusinessHourOut,
+    PlanOut,
+    PlatformSettingsOut,
+    PromotionImageOut,
+    PromotionOut,
+    PublicBusinessCardOut,
+    PublicBusinessOut,
+)
+from app.services.platform_settings import get_platform_settings_row, serialize_platform_settings
 
 router = APIRouter()
 
@@ -18,6 +27,38 @@ def live() -> dict[str, str]:
 @router.get('/health/ready')
 def ready() -> dict[str, str]:
     return {'status': 'ready'}
+
+
+@router.get('/public/plans', response_model=list[PlanOut])
+def list_public_plans(db: Session = Depends(get_db)) -> list[PlanOut]:
+    rows = db.scalars(
+        select(SubscriptionPlan)
+        .where(
+            SubscriptionPlan.is_active.is_(True),
+            SubscriptionPlan.price_cop > 0,
+            ~SubscriptionPlan.code.ilike('TRIAL%'),
+        )
+        .order_by(SubscriptionPlan.months.asc(), SubscriptionPlan.code.asc())
+    ).all()
+    return [
+        PlanOut(
+            id=r.id,
+            code=r.code,
+            name=r.name,
+            months=r.months,
+            price_cop=r.price_cop,
+            max_images=r.max_images,
+            max_promotions_month=r.max_promotions_month,
+        )
+        for r in rows
+    ]
+
+
+@router.get('/public/platform-settings', response_model=PlatformSettingsOut)
+def get_public_platform_settings(db: Session = Depends(get_db)) -> PlatformSettingsOut:
+    row = get_platform_settings_row(db)
+    db.commit()
+    return serialize_platform_settings(row)
 
 
 @router.get('/public/businesses', response_model=list[PublicBusinessCardOut])
@@ -50,6 +91,25 @@ def get_public_business(slug: str, db: Session = Depends(get_db)) -> PublicBusin
         .where(Promotion.business_id == business.id, Promotion.status == PromotionStatusEnum.published)
         .order_by(Promotion.published_at.desc(), Promotion.created_at.desc())
     ).all()
+    promotion_ids = [p.id for p in promotions]
+    image_map: dict = {}
+    if promotion_ids:
+        promotion_images = db.scalars(
+            select(PromotionImage)
+            .where(PromotionImage.promotion_id.in_(promotion_ids))
+            .order_by(PromotionImage.promotion_id.asc(), PromotionImage.position.asc())
+        ).all()
+        for row in promotion_images:
+            path = (row.file_path or '').strip()
+            if not path:
+                continue
+            image_map.setdefault(row.promotion_id, []).append(
+                PromotionImageOut(
+                    file_path=path,
+                    description=(row.description or '').strip(),
+                    position=int(row.position or 0),
+                )
+            )
 
     return PublicBusinessOut(
         slug=business.slug,
@@ -82,7 +142,9 @@ def get_public_business(slug: str, db: Session = Depends(get_db)) -> PublicBusin
                 business_id=p.business_id,
                 title=p.title,
                 content_html=p.content_html,
-                image_path=p.image_path or '',
+                image_path=((image_map.get(p.id) or [PromotionImageOut(file_path=p.image_path or '', description='', position=0)])[0].file_path),
+                images=image_map.get(p.id)
+                or ([PromotionImageOut(file_path=p.image_path or '', description='', position=0)] if (p.image_path or '').strip() else []),
                 status=p.status.value,
                 published_at=p.published_at,
                 starts_at=p.starts_at,

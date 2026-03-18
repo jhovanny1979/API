@@ -8,11 +8,17 @@ from sqlalchemy.orm import Session
 from app.models.entities import AuditLog, Business, NotificationOutbox, Subscription
 from app.models.enums import SubscriptionStatusEnum
 from app.services.notifications import queue_notification
+from app.services.platform_settings import get_platform_settings_row
 
 
 def queue_expiration_reminders(db: Session) -> int:
+    settings = get_platform_settings_row(db)
+    if not bool(settings.notify_expiration_alert):
+        return 0
+
+    notice_days = max(1, int(settings.expiry_notice_days or 5))
     today = datetime.now(UTC).date()
-    target = today + timedelta(days=5)
+    target = today + timedelta(days=notice_days)
 
     stmt = select(Subscription).where(
         and_(Subscription.status == SubscriptionStatusEnum.active, func.date(Subscription.expires_at) == target)
@@ -39,7 +45,7 @@ def queue_expiration_reminders(db: Session) -> int:
             business_id=business.id,
             notification_type='subscription.expiring',
             subject='Tu suscripcion vence pronto',
-            body='Tu suscripcion vence en 5 dias. Actualizala para evitar interrupciones.',
+            body=f'Tu suscripcion vence en {notice_days} dias. Actualizala para evitar interrupciones.',
             payload={'subscription_id': str(sub.id)},
         )
         db.add(
