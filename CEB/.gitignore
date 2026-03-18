@@ -28,3 +28,9 @@ http-server.err.log
 # Local data artifacts
 var/uploads/
 var/tmp/
+
+# Mobile APK artifacts
+mobile-apk/node_modules/
+mobile-apk/android/.gradle/
+mobile-apk/android/app/build/
+CEB-mobile-debug.apk

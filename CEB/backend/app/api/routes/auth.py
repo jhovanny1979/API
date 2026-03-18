@@ -36,6 +36,7 @@ from app.schemas.api import (
 )
 from app.services.audit import log_action
 from app.services.notifications import queue_notification
+from app.services.platform_settings import get_platform_settings_row
 from app.services.rate_limit import rate_limiter
 
 router = APIRouter()
@@ -108,6 +109,32 @@ def register(payload: AuthRegisterIn, request: Request, db: Session = Depends(ge
         body='Confirma tu correo para activar la cuenta.',
         payload={'token': token, 'verify_url': verify_link},
     )
+
+    platform_settings = get_platform_settings_row(db)
+    if bool(platform_settings.notify_new_registration):
+        admins = db.scalars(
+            select(User).where(
+                and_(
+                    User.role == RoleEnum.admin,
+                    User.is_active.is_(True),
+                )
+            )
+        ).all()
+        for admin_user in admins:
+            queue_notification(
+                db,
+                user_id=admin_user.id,
+                business_id=None,
+                notification_type='admin.new_registration',
+                subject='Nuevo registro de cliente',
+                body='Se registro un nuevo cliente en la plataforma.',
+                payload={
+                    'user_id': str(user.id),
+                    'user_email': user.email,
+                    'business_name': payload.business_name or '',
+                },
+            )
+
     log_action(db, actor_user_id=user.id, action='auth_register', entity_type='user', entity_id=str(user.id))
     db.commit()
     return MessageResponse(message='Registro exitoso. Revisa el outbox para confirmar correo.')

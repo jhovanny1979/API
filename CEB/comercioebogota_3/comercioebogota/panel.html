@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Panel Cliente — Comercio e-Bogotá</title>
   <script>
     if (location.protocol === 'file:') {
       const page = location.pathname.split('/').pop() || 'index.html';
-      const target = 'http://127.0.0.1:5500/' + page + location.search + location.hash;
+      const storedHost = localStorage.getItem('ceb_front_host') || '127.0.0.1';
+      const target = 'http://' + storedHost + ':5500/' + page + location.search + location.hash;
       location.replace(target);
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20260318a" />
   <style>
     body { background: var(--dark); }
 
@@ -290,6 +291,145 @@
     .promo-img-upload:hover { border-color: var(--gold-dim); }
     .promo-img-preview { max-height: 160px; max-width: 100%; border-radius: 8px; margin-top: 10px; display: none; }
     .promo-img-name { font-size: .78rem; color: var(--text-muted); margin-top: 6px; display: none; }
+    .promo-images-list {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+    .promo-image-item {
+      background: var(--dark-3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .promo-image-item img {
+      width: 100%;
+      height: 110px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--dark-4);
+    }
+    .promo-image-desc {
+      min-height: 62px;
+      resize: vertical;
+      font-size: .78rem;
+      line-height: 1.45;
+      padding: 8px 10px;
+    }
+    .promo-image-remove {
+      align-self: flex-start;
+    }
+
+    /* WhatsApp module */
+    .wa-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .wa-tab-btn {
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text-muted); cursor: pointer;
+      font-size: .82rem; font-weight: 600; padding: 10px 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: all .2s;
+    }
+    .wa-tab-btn:hover { color: var(--text); border-color: var(--gold-dim); }
+    .wa-tab-btn.active { color: var(--gold); border-color: var(--gold); background: rgba(201,168,76,.08); }
+    .wa-tab-panel { display: none; }
+    .wa-tab-panel.active { display: block; }
+    .wa-card {
+      background: var(--dark-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 22px; margin-bottom: 16px;
+    }
+    .wa-card h3 { font-family: var(--font-main); font-size: 1.1rem; margin-bottom: 6px; }
+    .wa-card p { color: var(--text-muted); font-size: .82rem; margin-bottom: 14px; line-height: 1.6; }
+    .wa-tip {
+      background: linear-gradient(135deg, rgba(201,168,76,.12), rgba(255,255,255,.01));
+      border: 1px solid rgba(201,168,76,.35);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+      font-size: .82rem; line-height: 1.65; color: var(--text-muted);
+    }
+    .wa-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .wa-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .wa-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .wa-search {
+      background: var(--dark-3); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 9px 12px; font-size: .84rem;
+      outline: none; min-width: 220px;
+    }
+    .wa-search:focus { border-color: var(--gold-dim); }
+    .wa-table-wrap { overflow-x: auto; }
+    .wa-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .wa-table th, .wa-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .wa-table th { color: var(--text-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-family: var(--font-main); }
+    .wa-chip {
+      background: rgba(201,168,76,.11); color: var(--gold);
+      border: 1px solid rgba(201,168,76,.3); border-radius: 999px;
+      padding: 2px 10px; font-size: .72rem; display: inline-flex; align-items: center;
+    }
+    .wa-empty {
+      text-align: center; color: var(--text-muted); font-size: .84rem;
+      border: 1px dashed var(--border); border-radius: 10px; padding: 24px 12px;
+    }
+    .wa-emoji-list { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .wa-emoji-btn {
+      background: var(--dark-3); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; cursor: pointer; font-size: 1.1rem; padding: 8px 10px;
+      transition: all .15s;
+    }
+    .wa-emoji-btn.active { border-color: var(--gold); background: rgba(201,168,76,.13); transform: translateY(-1px); }
+    .wa-preview {
+      background: #121a20; border: 1px solid #1f2c34; border-radius: 12px; padding: 16px;
+      min-height: 180px;
+    }
+    .wa-bubble {
+      background: #1f2c34; border-radius: 10px 10px 10px 0;
+      padding: 10px 12px; display: inline-block; max-width: 96%;
+      color: #e6eaed; font-size: .82rem; white-space: pre-wrap; line-height: 1.6;
+    }
+    .wa-promo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+    .wa-promo-card {
+      background: var(--dark-3); border: 1px solid var(--border); border-radius: 11px; padding: 14px;
+    }
+    .wa-promo-title { color: var(--text); font-weight: 700; margin: 8px 0 6px; font-size: .9rem; }
+    .wa-promo-msg { color: var(--text-muted); font-size: .8rem; line-height: 1.55; margin-bottom: 10px; }
+    .wa-upload {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--dark-3);
+    }
+    .wa-upload-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .wa-upload-name { color: var(--text-muted); font-size: .76rem; }
+    .wa-upload-preview {
+      margin-top: 10px;
+      max-width: 180px;
+      max-height: 120px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      display: none;
+      background: var(--dark-2);
+    }
+    .wa-promo-img {
+      width: 100%;
+      height: 120px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      background: var(--dark-2);
+    }
+    .wa-send-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .wa-contact-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .wa-contact-pill {
+      background: var(--dark-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; display: inline-flex; align-items: center; gap: 8px;
+      font-size: .78rem; color: var(--text);
+    }
+    .wa-foot { color: var(--text-muted); font-size: .76rem; margin-top: 10px; }
 
     @media (max-width:900px) {
       .panel-sidebar { width: 56px; }
@@ -308,29 +448,39 @@
       .panel-sidebar {
         width: 100%;
         height: auto;
-        position: sticky;
-        top: 68px;
-        z-index: 120;
+        position: relative;
+        top: 0;
+        z-index: 2;
         border-right: none;
         border-bottom: 1px solid var(--border);
       }
       .sidebar-user { padding: 10px 14px; justify-content: flex-start; }
       .sidebar-name, .sidebar-plan, .link-text { display: block; }
       .sidebar-nav {
-        display: flex;
-        flex-direction: row;
-        overflow-x: auto;
-        white-space: nowrap;
-        gap: 8px;
-        padding: 10px;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        overflow: visible;
+        white-space: normal;
+        padding: 8px 10px 12px;
       }
-      .sidebar-link { flex: 0 0 auto; justify-content: flex-start; padding: 9px 12px; }
+      .sidebar-link {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        justify-content: flex-start;
+        padding: 10px 12px;
+        min-height: 42px;
+      }
+      .sidebar-sep { margin: 4px 0; }
       .sidebar-logout { display: none; }
       .panel-content { padding: 22px 4% 80px; }
       .panel-heading h2 { font-size: 1.55rem; }
       .neg-logo-section { flex-direction: column; gap: 14px; }
       .neg-grid-basic,
       .neg-grid-social { grid-template-columns: 1fr; }
+      .wa-grid-3, .wa-grid-2 { grid-template-columns: 1fr; }
       .hours-row .form-input { width: 100% !important; max-width: 170px; }
       .promo-code-box { flex-direction: column; }
       .promo-item { flex-direction: column; }
@@ -342,6 +492,77 @@
       .days-grid { gap: 6px; }
       .day-chip { width: 36px; height: 36px; }
     }
+    @media (max-width:420px) {
+      #loginScreen { padding: 88px 10px 20px; }
+      .login-box { padding: 24px 16px; }
+      .modal { padding: 22px 16px; }
+      .panel-content { padding: 16px 12px 74px; }
+      .panel-heading h2 { font-size: 1.35rem; }
+      .subs-card, .promo-form-card, .wa-card { padding: 16px; }
+      .wa-actions .btn, .pi-actions .btn { width: 100%; justify-content: center; }
+      .wa-search { min-width: 0; width: 100%; }
+      .wa-tabs { display: grid; grid-template-columns: 1fr; gap: 8px; }
+      .wa-tab-btn { width: 100%; justify-content: center; }
+      .sidebar-link { width: 100%; }
+    }
+    html.native-app #panelScreen { padding-top: var(--nav-offset); }
+    html.native-app .panel-layout { min-height: calc(100vh - var(--nav-offset)); }
+    html.native-app #loginScreen {
+      padding-top: calc(var(--nav-offset) + 26px);
+      padding-bottom: calc(var(--safe-bottom) + 20px);
+    }
+    @media (max-width:760px) {
+      html.native-app .panel-sidebar {
+        height: auto !important;
+        max-height: none;
+      }
+      html.native-app .panel-layout {
+        display: block;
+        min-height: auto;
+      }
+      html.native-app .panel-sidebar {
+        position: relative !important;
+        top: 0 !important;
+        width: 100% !important;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      html.native-app .sidebar-user {
+        padding: 10px 12px;
+      }
+      html.native-app .sidebar-nav {
+        padding: 6px 10px 10px;
+        gap: 4px;
+      }
+      html.native-app .sidebar-link {
+        min-height: 38px;
+        padding: 9px 10px;
+      }
+      html.native-app .panel-content {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 14px 12px calc(var(--safe-bottom) + 112px);
+        overflow-x: hidden;
+      }
+      html.native-app .panel-heading {
+        margin-bottom: 14px;
+      }
+      html.native-app .panel-heading h2 {
+        font-size: 1.4rem;
+        line-height: 1.2;
+      }
+      html.native-app .panel-heading p {
+        margin-top: 6px;
+        font-size: .8rem;
+        line-height: 1.45;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      html.native-app #loginScreen {
+        padding-top: calc(var(--nav-offset) + 18px);
+      }
+    }
   </style>
 </head>
 <body>
@@ -350,7 +571,7 @@
 <nav class="main-nav">
   <a href="index.html" class="nav-logo">
     <svg class="logo-svg" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="36" stroke="#C9A84C" stroke-width="2.5"/><path d="M18 40 Q40 14 62 40" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M20 41 Q40 66 60 41" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="40" cy="40" r="3.5" fill="#C9A84C"/></svg>
-    <span class="nav-brand">Comercio <em>e·Bogotá</em></span>
+    <span class="nav-brand">Comercio <em>e-Bogotá</em></span>
   </a>
   <ul class="nav-menu" id="navMenu">
     <li><a href="index.html">Inicio</a></li>
@@ -364,7 +585,7 @@
   <div class="login-box">
     <div class="login-logo">
       <svg style="width:32px;height:32px" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="36" stroke="#C9A84C" stroke-width="2.5"/><path d="M18 40 Q40 14 62 40" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M20 41 Q40 66 60 41" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="40" cy="40" r="3.5" fill="#C9A84C"/></svg>
-      <span class="nav-brand" style="font-size:1.2rem">Comercio <em>e·Bogotá</em></span>
+      <span class="nav-brand" style="font-size:1.2rem">Comercio <em>e-Bogotá</em></span>
     </div>
     <h2 class="login-title">Panel de cliente</h2>
     <p class="login-sub">Ingresa con tu usuario y contraseña para gestionar tu negocio.</p>
@@ -488,7 +709,7 @@
         <div class="panel-heading">
           <div class="eyebrow">Panel de cliente</div>
           <h2>Mi Cuenta</h2>
-          <p>Gestiona tu suscripción, activa códigos promocionales y administra tu acceso.</p>
+        <p>Gestiona tu suscripción y administra tu acceso.</p>
         </div>
 
         <!-- Subscription info -->
@@ -554,7 +775,7 @@
         <!-- Código Promocional -->
         <div class="subs-card">
           <h3>Código Promocional</h3>
-          <p style="font-size:.875rem;color:var(--text-muted);margin-bottom:16px">Solicita tu código de prueba gratuita (30 días) por WhatsApp desde la página principal y actívalo aquí.</p>
+          <p id="panelPromoCodeHelp" style="font-size:.875rem;color:var(--text-muted);margin-bottom:16px">Solicita tu código de prueba gratuita (30 días) por WhatsApp desde la página principal y actívalo aquí.</p>
           <div class="promo-code-box">
             <input type="text" class="form-input" id="promoCodeInput" placeholder="Ingresa tu código aquí" style="text-transform:uppercase;letter-spacing:.12em;font-family:var(--font-main);max-width:280px" />
             <button class="btn btn-gold" onclick="activarCodigo()">Guardar</button>
@@ -703,7 +924,7 @@
           <div class="gallery-section">
             <div class="gallery-header">
               <div class="gallery-title">Cargar imágenes del negocio</div>
-              <span class="gallery-count"><span id="galleryCount">0</span> / 10 imágenes</span>
+              <span class="gallery-count"><span id="galleryCount">0</span> / <span id="galleryMaxImages">10</span> imágenes</span>
             </div>
             <div class="gallery-grid" id="galleryGrid">
               <div class="gallery-add" id="galleryAddBtn" onclick="document.getElementById('galleryInput').click()">
@@ -712,7 +933,7 @@
               </div>
             </div>
             <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" />
-            <p class="gallery-note">Formatos JPG o PNG. Dimensiones recomendadas: 900×600 px. Máximo 75KB por imagen. La plataforma acepta un máximo de <strong>10 imágenes</strong> por negocio.</p>
+            <p class="gallery-note">Formatos JPG o PNG. Dimensiones recomendadas: 900×600 px. Máximo 75KB por imagen. La plataforma acepta un máximo de <strong id="galleryMaxImagesStrong">10 imágenes</strong> por negocio.</p>
           </div>
 
           <div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap">
@@ -756,7 +977,7 @@
         <div class="panel-heading">
           <div class="eyebrow">Marketing</div>
           <h2>Promociones</h2>
-          <p>Crea y gestiona tus promociones semanales. Máximo 4 por mes (1 por semana activa).</p>
+          <p id="panelPromoLimitDesc">Crea y gestiona tus promociones semanales. Máximo 4 por mes (1 por semana activa).</p>
         </div>
 
         <button class="btn btn-gold" style="margin-bottom:20px" onclick="togglePromoForm()">
@@ -792,11 +1013,12 @@
           <div class="form-group" style="margin-bottom:16px">
             <label class="form-label">Imagen de la promoción</label>
             <div class="promo-img-upload" id="promoImgZone" onclick="document.getElementById('promoImgInput').click()">
-              <input type="file" id="promoImgInput" accept="image/*" style="display:none" />
-              <div>📸 Haz clic para cargar una imagen para tu promoción</div>
-              <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">JPG o PNG recomendado</div>
+              <input type="file" id="promoImgInput" accept="image/*" multiple style="display:none" />
+              <div>📸 Haz clic para cargar hasta 3 imágenes para tu promoción</div>
+              <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">JPG o PNG recomendado. Máximo 3 imágenes.</div>
               <img id="promoImgPreview" class="promo-img-preview" alt="Preview" />
               <div id="promoImgName" class="promo-img-name"></div>
+              <div id="promoImagesList" class="promo-images-list"></div>
             </div>
           </div>
 
@@ -818,18 +1040,139 @@
           <div style="text-align:center;padding:40px;color:var(--text-muted);font-size:.875rem">
             <div style="font-size:2rem;margin-bottom:12px">📣</div>
             No se han creado promociones. Haz clic en "+" para crear una promoción.<br>
-            <span style="font-size:.78rem;margin-top:6px;display:block">Recuerda que son 4 promociones al mes, una por semana.</span>
+            <span id="panelPromoLimitReminder" style="font-size:.78rem;margin-top:6px;display:block">Recuerda que son 4 promociones al mes, una por semana.</span>
+          </div>
+        </div>
+      
+        <div class="wa-module-wrap" id="wa-module-wrap">
+        <div class="panel-heading">
+          <div class="eyebrow">Difusion</div>
+          <h2>Contactos y Promociones WhatsApp</h2>
+          <p>Guarda clientes, crea mensajes y abre WhatsApp con envio listo.</p>
+        </div>
+
+        <div class="wa-tabs">
+          <button type="button" class="wa-tab-btn active" data-wa-tab="contacts" onclick="showWATab('contacts', this)">👥 Contactos <span class="wa-chip" id="waContactsCount">0</span></button>
+          <button type="button" class="wa-tab-btn" data-wa-tab="promos" onclick="showWATab('promos', this)">🎯 Promociones <span class="wa-chip" id="waPromosCount">0</span></button>
+          <button type="button" class="wa-tab-btn" data-wa-tab="send" onclick="showWATab('send', this)">📲 Enviar</button>
+        </div>
+
+        <div class="wa-tab-panel active" id="wa-tab-contacts">
+          <div class="wa-tip">Aqui guardas clientes para difusion. Campos requeridos: nombre y celular.</div>
+          <div class="wa-card">
+            <h3>Agregar contacto</h3>
+            <p>Usa solo digitos para el celular (ej: 3001234567).</p>
+            <div class="wa-grid-3">
+              <div class="form-group">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-input" id="waContactName" placeholder="Ej: Maria Garcia" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Correo</label>
+                <input type="email" class="form-input" id="waContactEmail" placeholder="cliente@correo.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Celular *</label>
+                <input type="tel" class="form-input" id="waContactPhone" placeholder="3001234567" />
+              </div>
+            </div>
+            <div class="wa-actions" style="margin-top:12px">
+              <button type="button" class="btn btn-gold btn-sm" id="waAddContactBtn">Guardar contacto</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="waImportCsvBtn">Importar CSV</button>
+              <input type="file" id="waCsvInput" accept=".csv,text/csv" style="display:none" />
+              <span class="wa-foot">CSV esperado: Nombre, Correo, Celular</span>
+            </div>
+          </div>
+          <div class="wa-card">
+            <div class="wa-actions" style="justify-content:space-between">
+              <div>
+                <h3 style="margin:0">Mis contactos</h3>
+                <p style="margin:3px 0 0">Listado de clientes guardados.</p>
+              </div>
+              <input type="text" class="wa-search" id="waContactSearch" placeholder="Buscar por nombre, correo o celular" />
+            </div>
+            <div id="waContactsEmpty" class="wa-empty">No hay contactos guardados.</div>
+            <div class="wa-table-wrap" id="waContactsTableWrap" style="display:none">
+              <table class="wa-table">
+                <thead>
+                  <tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="waContactsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="wa-tab-panel" id="wa-tab-promos">
+          <div class="wa-tip">Crea mensajes promocionales para WhatsApp. Puedes guardarlos y reutilizarlos.</div>
+          <div class="wa-grid-2">
+            <div class="wa-card">
+              <h3>Nueva promocion</h3>
+              <p>Define icono, titulo y mensaje.</p>
+              <div class="wa-emoji-list" id="waEmojiList"></div>
+              <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label">Titulo *</label>
+                <input type="text" class="form-input" id="waPromoTitle" placeholder="Ej: 20% descuento hoy" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mensaje *</label>
+                <textarea class="form-input form-textarea" id="waPromoMessage" placeholder="Detalle de oferta, vigencia y condiciones." style="min-height:130px"></textarea>
+              </div>
+              <div class="wa-upload">
+                <div class="wa-upload-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="waPromoImageBtn">Cargar imagen promocional</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="waPromoImageClearBtn" style="display:none">Quitar imagen</button>
+                  <span class="wa-upload-name" id="waPromoImageName">Sin imagen seleccionada</span>
+                </div>
+                <input type="file" id="waPromoImageInput" accept="image/*" style="display:none" />
+                <img id="waPromoImagePreview" class="wa-upload-preview" alt="Vista previa de promoción" />
+              </div>
+              <button type="button" class="btn btn-gold btn-sm" id="waSavePromoBtn" style="margin-top:12px">Guardar promocion</button>
+            </div>
+            <div class="wa-card">
+              <h3>Vista previa</h3>
+              <p>Asi llega el mensaje al cliente.</p>
+              <div class="wa-preview">
+                <div class="wa-bubble" id="waPreviewBubble"></div>
+              </div>
+            </div>
+          </div>
+          <div class="wa-card">
+            <h3>Promociones guardadas</h3>
+            <p id="waPromosSubtitle">0 promociones guardadas.</p>
+            <div id="waPromosEmpty" class="wa-empty">No hay promociones guardadas.</div>
+            <div id="waPromosCards" class="wa-promo-cards" style="display:none"></div>
+          </div>
+        </div>
+
+        <div class="wa-tab-panel" id="wa-tab-send">
+          <div class="wa-tip">Selecciona promocion, elige contactos y abre WhatsApp con envio listo.</div>
+          <div class="wa-card">
+            <div class="form-group" style="max-width:420px;margin-bottom:14px">
+              <label class="form-label">Promocion a enviar</label>
+              <select class="form-select" id="waSendPromoSelect"></select>
+            </div>
+            <div class="wa-send-toolbar">
+              <button type="button" class="btn btn-outline btn-sm" id="waSelectAllBtn">Seleccionar todos</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="waClearAllBtn">Limpiar seleccion</button>
+              <button type="button" class="btn btn-gold btn-sm" id="waSendSelectedBtn">Enviar seleccionados</button>
+            </div>
+            <div id="waSendEmpty" class="wa-empty">Necesitas al menos 1 contacto y 1 promocion para enviar.</div>
+            <div id="waSendContactsWrap" style="display:none">
+              <div class="wa-contact-pills" id="waSendContacts"></div>
+              <div class="wa-foot" id="waSendSummary"></div>
+            </div>
           </div>
         </div>
       </div>
-
+          </div>
     </main>
   </div>
 </div>
 
-<a href="#" class="whatsapp-fab"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.372 0 12c0 2.116.553 4.103 1.522 5.83L.044 23.95l6.263-1.643A11.954 11.954 0 0012 24c6.628 0 12-5.372 12-12S18.627 0 12 0z"/></svg></a>
+<a href="#" class="whatsapp-fab"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.372 0 12c0 2.116.553 4.103 1.522 5.83L.044 23.95l6.263-1.643A11.954 11.954 0 0012 24c6.628 0 12-5.372 12-12S18.627 0 12 0zM12 22c-1.84 0-3.57-.497-5.063-1.364l-.363-.214-3.718.975.99-3.63-.237-.374A9.953 9.953 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg></a>
 
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20260317c"></script>
 <script>
 // ── Auth ─────────────────────────────────────────────────────
 function doLogin() {
@@ -902,6 +1245,8 @@ function loadPanel(user) {
     promos.forEach(p => renderPromoItem(p));
   }
 
+  if (typeof window.initWAModule === 'function') window.initWAModule(true);
+
   // Set date
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('fechaPago').value = today;
@@ -931,7 +1276,14 @@ function showSection(name, linkEl, noscroll) {
   const sec = document.getElementById('sec-' + name);
   if (sec) sec.classList.add('active');
   if (linkEl) linkEl.classList.add('active');
-  if (!noscroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (name === 'promociones' && typeof window.initWAModule === 'function') window.initWAModule(true);
+  if (!noscroll) {
+    const panelContent = document.querySelector('.panel-content');
+    if (panelContent && typeof panelContent.scrollTo === 'function') {
+      panelContent.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }
 
 // ── Recovery modal ────────────────────────────────────────────
@@ -1056,13 +1408,22 @@ document.querySelectorAll('.day-chip').forEach(chip => {
 });
 
 // Gallery
+function getPanelMaxImages() {
+  const limits = (window.__cebPlatformLimits && typeof window.__cebPlatformLimits === 'object')
+    ? window.__cebPlatformLimits
+    : null;
+  const max = Number(limits && limits.max_images);
+  if (Number.isFinite(max) && max > 0) return Math.floor(max);
+  return 10;
+}
+
 const galleryInput = document.getElementById('galleryInput');
 galleryInput.addEventListener('change', function() {
   const files = Array.from(this.files);
   const current = document.querySelectorAll('.gallery-thumb').length;
-  const remaining = 10 - current;
+  const remaining = getPanelMaxImages() - current;
   if (files.length > remaining) {
-    showToast(`Solo puedes agregar ${remaining} imagen${remaining!==1?'s':''} más (máximo 10).`, 'error');
+    showToast(`Solo puedes agregar ${remaining} imagen${remaining!==1?'s':''} más (máximo ${getPanelMaxImages()}).`, 'error');
     return;
   }
   files.slice(0, remaining).forEach(file => {
@@ -1075,7 +1436,7 @@ galleryInput.addEventListener('change', function() {
 
 function addGalleryThumb(src) {
   const total = document.querySelectorAll('.gallery-thumb').length;
-  if (total >= 10) return;
+  if (total >= getPanelMaxImages()) return;
   const grid = document.getElementById('galleryGrid');
   const addBtn = document.getElementById('galleryAddBtn');
   const div = document.createElement('div');
@@ -1103,8 +1464,9 @@ function previewGalleryImg(btn) {
 
 function updateGalleryCount() {
   const count = document.querySelectorAll('.gallery-thumb').length;
+  const maxImages = getPanelMaxImages();
   document.getElementById('galleryCount').textContent = count;
-  document.getElementById('galleryAddBtn').style.display = count >= 10 ? 'none' : '';
+  document.getElementById('galleryAddBtn').style.display = count >= maxImages ? 'none' : '';
 }
 
 function guardarNegocio() {
@@ -1198,6 +1560,9 @@ function togglePromoForm() {
 }
 
 document.getElementById('promoImgInput').addEventListener('change', function() {
+  if (window.CEBApi && typeof window.CEBApi.getToken === 'function' && window.CEBApi.getToken()) {
+    return; // El flujo real con backend lo maneja integration.js
+  }
   const file = this.files[0]; if (!file) return;
   const prev = document.getElementById('promoImgPreview');
   const nameEl = document.getElementById('promoImgName');
@@ -1248,6 +1613,39 @@ function crearPromocion() {
   document.getElementById('promoFormCard').classList.remove('show');
 }
 
+function getPromoPrimaryImage(promo) {
+  const imgs = Array.isArray(promo && promo.images) ? promo.images : [];
+  if (imgs.length) {
+    const first = imgs[0] || {};
+    return String(first.file_path || first.path || promo.image_path || promo.img || '');
+  }
+  return String((promo && (promo.image_path || promo.img)) || '');
+}
+
+function getPromoImageCount(promo) {
+  const imgs = Array.isArray(promo && promo.images) ? promo.images : [];
+  if (imgs.length) return imgs.length;
+  return getPromoPrimaryImage(promo) ? 1 : 0;
+}
+
+function resolvePromoThumbUrl(path) {
+  const raw = String(path || '').trim();
+  if (!raw) return '';
+  if (/^(data:|blob:)/i.test(raw)) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+
+  const normalized = raw.startsWith('/') ? raw : ('/' + raw);
+  if (normalized.toLowerCase().startsWith('/uploads/')) {
+    const runtimeHost = (window.location && window.location.hostname) ? window.location.hostname : '127.0.0.1';
+    const apiBase = (window.CEBApi && window.CEBApi.baseUrl)
+      || localStorage.getItem('ceb_api_base')
+      || ('http://' + runtimeHost + ':8000/api/v1');
+    const origin = String(apiBase).replace(/\/?api\/v1\/?$/i, '');
+    return origin + normalized;
+  }
+  return normalized;
+}
+
 function renderPromoItem(promo) {
   const list = document.getElementById('promoList');
   const div = document.createElement('div');
@@ -1256,13 +1654,18 @@ function renderPromoItem(promo) {
   const estadoRaw = String(promo.estado || '').trim().toUpperCase();
   const isPublished = estadoRaw === 'PUBLICADO' || estadoRaw === 'PUBLISHED';
   const estadoLabel = isPublished ? 'PUBLICADO' : (estadoRaw || 'NO PUBLICADO');
+  const primaryImage = resolvePromoThumbUrl(getPromoPrimaryImage(promo));
+  const imageCount = getPromoImageCount(promo);
+  const promoTitle = String(promo.titulo || 'Promocion').replace(/"/g, '&quot;');
   div.className = `promo-item${isPublished?' published':''}`;
   div.id = 'promo-' + promoId;
   div.innerHTML = `
-    ${promo.img ? `<img class="pi-thumb" src="${promo.img}" alt="${promo.titulo}" />` : `<div class="pi-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem">📣</div>`}
+    ${primaryImage
+      ? `<img class="pi-thumb" src="${primaryImage}" alt="${promoTitle}" onerror="this.style.display='none'; var fb=this.nextElementSibling; if(fb){fb.style.display='flex';}" /><div class="pi-thumb" style="display:none;align-items:center;justify-content:center;font-size:1.5rem">&#128227;</div>`
+      : `<div class="pi-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem">&#128227;</div>`}
     <div class="pi-body">
       <div class="pi-title">${promo.titulo}</div>
-      <div class="pi-meta">Creado: ${promo.fecha} | Vence: — | Estado: <span class="${isPublished?'badge badge-green':'badge badge-muted'}">${estadoLabel}</span></div>
+      <div class="pi-meta">Creado: ${promo.fecha} | Imagenes: ${imageCount} | Vence: - | Estado: <span class="${isPublished?'badge badge-green':'badge badge-muted'}">${estadoLabel}</span></div>
       <div class="pi-actions">
         ${!isPublished ? `<button class="btn btn-gold btn-sm" onclick="publicarPromo('${promoIdEscaped}')">Publicar</button>` : `<button class="btn btn-ghost btn-sm" onclick="relanzarPromo('${promoIdEscaped}')">Volver a lanzar</button>`}
         <button class="btn btn-danger btn-sm" onclick="borrarPromo('${promoIdEscaped}')">Borrar</button>
@@ -1295,8 +1698,48 @@ function publicarPromo(id) {
 
 function relanzarPromo(id) { showToast('Funcionalidad de relanzamiento disponible en la plataforma.', 'info'); }
 
-function borrarPromo(id) {
+async function borrarPromo(id) {
   if (!confirm('¿Eliminar esta promoción?')) return;
+
+  if (window.CEBApi && typeof window.CEBApi.deletePromotion === 'function' && window.CEBApi.getToken && window.CEBApi.getToken()) {
+    try {
+      await window.CEBApi.deletePromotion(id);
+      const rows = await window.CEBApi.listPromotions();
+      const mapped = (rows || []).map(function (p) {
+        const images = Array.isArray(p.images) ? p.images : [];
+        const imagePath = images.length ? String((images[0] || {}).file_path || p.image_path || '') : String(p.image_path || '');
+        return {
+          id: p.id,
+          titulo: p.title,
+          contenido: p.content_html,
+          img: imagePath || '',
+          image_path: imagePath || '',
+          images: images.map(function (img, idx) {
+            return {
+              file_path: String((img && img.file_path) || ''),
+              description: String((img && img.description) || ''),
+              position: Number((img && img.position) || idx),
+            };
+          }),
+          fecha: p.published_at || p.starts_at || '',
+          estado: (p.status || '').toUpperCase(),
+          publicado: p.published_at || '',
+        };
+      });
+      Store.set('promos', mapped);
+      const list = document.getElementById('promoList');
+      list.innerHTML = '';
+      mapped.forEach(renderPromoItem);
+      if (!mapped.length) {
+        list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:.875rem"><div style="font-size:2rem;margin-bottom:12px">📣</div>No se han creado promociones. Haz clic en "+" para crear una.</div>';
+      }
+      showToast('Promoción eliminada.', 'info');
+      return;
+    } catch (e) {
+      showToast('No se pudo eliminar en backend. Intentando local...', 'error');
+    }
+  }
+
   const el = document.getElementById('promo-' + String(id));
   if (el) el.remove();
   const promos = Store.get('promos', []).filter(x => String(x.id) !== String(id));
@@ -1344,10 +1787,12 @@ function borrarPromo(id) {
   </div>
 </div>
 
-  <script src="js/api-client.js?v=20260311d"></script>
-  <script src="js/integration.js?v=20260311d"></script>
+  <script src="js/panel-whatsapp-module.js?v=20260312d"></script>
+  <script src="js/api-client.js?v=20260317c"></script>
+  <script src="js/integration.js?v=20260317c"></script>
 </body>
 </html>
+
 
 
 

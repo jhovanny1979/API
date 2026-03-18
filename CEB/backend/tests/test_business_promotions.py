@@ -35,3 +35,10 @@
     pub = client.post(f'/api/v1/me/promotions/{promo_id}/publish', headers=auth_headers)
     assert pub.status_code == 200
     assert pub.json()['status'] == 'published'
+
+    delete_resp = client.delete(f'/api/v1/me/promotions/{promo_id}', headers=auth_headers)
+    assert delete_resp.status_code == 200
+
+    promos_after = client.get('/api/v1/me/promotions', headers=auth_headers)
+    assert promos_after.status_code == 200
+    assert all(str(row['id']) != str(promo_id) for row in promos_after.json())

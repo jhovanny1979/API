@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <title>Admin — Comercio e-Bogotá</title>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <title>Admin - Comercio e-Bogota</title>
   <script>
     if (location.protocol === 'file:') {
       const page = location.pathname.split('/').pop() || 'index.html';
-      const target = 'http://127.0.0.1:5500/' + page + location.search + location.hash;
+      const storedHost = localStorage.getItem('ceb_front_host') || '127.0.0.1';
+      const target = 'http://' + storedHost + ':5500/' + page + location.search + location.hash;
       location.replace(target);
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css"/>
+  <link rel="stylesheet" href="css/styles.css?v=20260317c"/>
   <style>
     body{background:#080808}
     #adminLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:radial-gradient(ellipse 60% 60% at 50% 40%,rgba(201,168,76,.07) 0%,transparent 70%)}
@@ -123,16 +124,19 @@
       .admin-wrap{flex-direction:column}
       .admin-sidebar{width:100%;height:auto;position:sticky;top:0;z-index:150;border-right:none;border-bottom:1px solid var(--border)}
       .sb-head{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-      .admin-nav{padding:8px 10px;display:flex;flex-direction:row;overflow-x:auto;white-space:nowrap;gap:6px}
-      .al{flex:0 0 auto;padding:8px 10px}
+      .admin-nav{flex:0 0 auto;padding:8px 10px 12px;display:grid;grid-template-columns:1fr;overflow:visible;white-space:normal;gap:6px}
+      .al{flex:none;min-width:0;padding:9px 10px}
       .sb-head .brand,.al span:not(.ico),.abg{display:inline}
       .nav-sec,.sb-foot{display:none}
-      .admin-content{padding:16px 4% 72px}
+      .admin-content{padding:16px 4% 96px}
       .topbar{padding:0 12px}
       .ts input{width:140px}
       .ftabs{overflow-x:auto;white-space:nowrap}
       .ftab{flex:0 0 auto}
       .dp{width:100%;max-width:100%}
+      .sc-row{display:grid;grid-template-columns:1fr;align-items:start;gap:7px;padding:10px 0}
+      .sc-row label{font-size:.8rem;line-height:1.35}
+      .sc-row .form-input{width:100%!important;max-width:none!important;text-align:left!important}
     }
     @media(max-width:520px){
       .kpi-grid{grid-template-columns:1fr}
@@ -140,6 +144,26 @@
       .topbar-title{font-size:1rem}
       .ts{width:100%}
       .ts input{width:100%}
+      .al{width:100%}
+    }
+    @media(max-width:420px){
+      #adminLogin{padding:18px 10px}
+      .alb{padding:24px 16px;border-radius:14px}
+      .admin-content{padding:12px 10px 98px}
+      .sc,.chart-card,.kpi{padding:16px}
+      .tw-head{padding:12px 10px}
+      .ftabs{margin:10px 10px 0}
+      table{display:block;overflow-x:auto;white-space:nowrap}
+      thead th,tbody td{padding:10px 10px}
+    }
+    html.native-app #adminPanel{padding-top:calc(var(--safe-top) + 4px)}
+    html.native-app #adminLogin{
+      padding-top:calc(var(--nav-offset) + 24px);
+      padding-bottom:calc(var(--safe-bottom) + 20px);
+    }
+    @media(max-width:760px){
+      html.native-app .admin-content{padding-bottom:calc(var(--safe-bottom) + 116px)}
+      html.native-app #adminLogin{padding-top:calc(var(--nav-offset) + 16px)}
     }
   </style>
 </head>
@@ -148,11 +172,11 @@
 <!-- LOGIN -->
 <div id="adminLogin">
   <div class="alb">
-    <div class="adm-badge">⚙ Administrador de plataforma</div>
+    <div class="adm-badge">Administrador de plataforma</div>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px">
       <svg style="width:30px;height:30px" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="36" stroke="#C9A84C" stroke-width="2.5"/><path d="M18 40 Q40 14 62 40" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M20 41 Q40 66 60 41" stroke="#C9A84C" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="40" cy="40" r="3.5" fill="#C9A84C"/></svg>
       <div>
-        <div style="font-family:var(--font-main);font-size:1.15rem;font-weight:600">Comercio <em style="font-style:normal;color:var(--gold)">e·Bogotá</em></div>
+        <div style="font-family:var(--font-main);font-size:1.15rem;font-weight:600">Comercio <em style="font-style:normal;color:var(--gold)">e-Bogotá</em></div>
         <div style="font-size:.72rem;color:var(--text-muted)">Panel de Administración</div>
       </div>
     </div>
@@ -184,20 +208,20 @@
       </div>
       <nav class="admin-nav">
         <div class="nav-sec">Principal</div>
-        <a class="al active" onclick="nav('dashboard',this)"><span class="ico">📊</span><span>Dashboard</span></a>
+        <a class="al active" onclick="nav('dashboard',this)"><span class="ico">&#128202;</span><span>Dashboard</span></a>
         <a class="al" onclick="nav('negocios',this)"><span class="ico">&#127970;</span><span>Negocios</span><span class="abg gold" id="sbNegocios">0</span></a>
-        <a class="al" onclick="nav('suscripciones',this)"><span class="ico">💳</span><span>Suscripciones</span><span class="abg" id="sbPendientes">0</span></a>
-        <a class="al" onclick="nav('usuarios',this)"><span class="ico">👥</span><span>Usuarios</span></a>
-        <a class="al" onclick="nav('promociones',this)"><span class="ico">📣</span><span>Promociones</span></a>
+        <a class="al" onclick="nav('suscripciones',this)"><span class="ico">&#128179;</span><span>Suscripciones</span><span class="abg" id="sbPendientes">0</span></a>
+        <a class="al" onclick="nav('usuarios',this)"><span class="ico">&#128101;</span><span>Usuarios</span></a>
+        <a class="al" onclick="nav('promociones',this)"><span class="ico">&#128227;</span><span>Promociones</span></a>
         <div class="nav-sec">Herramientas</div>
-        <a class="al" onclick="nav('codigos',this)"><span class="ico">🎟</span><span>Códigos promo</span></a>
-        <a class="al" onclick="nav('reportes',this)"><span class="ico">📈</span><span>Reportes</span></a>
-        <a class="al" onclick="nav('config',this)"><span class="ico">⚙</span><span>Configuración</span></a>
+        <a class="al" onclick="nav('codigos',this)"><span class="ico">&#127915;</span><span>Códigos promo</span></a>
+        <a class="al" onclick="nav('reportes',this)"><span class="ico">&#128200;</span><span>Reportes</span></a>
+        <a class="al" onclick="nav('config',this)"><span class="ico">&#9881;</span><span>Configuración</span></a>
         <div class="nav-sec">Accesos</div>
         <a class="al" href="index.html" target="_blank"><span class="ico">&#127760;</span><span>Ver plataforma</span></a>
-        <a class="al" href="panel.html" target="_blank"><span class="ico">👤</span><span>Panel cliente</span></a>
+        <a class="al" href="panel.html" target="_blank"><span class="ico">&#128100;</span><span>Panel cliente</span></a>
       </nav>
-      <div class="sb-foot"><button class="al" style="width:100%;border:none;cursor:pointer" onclick="doLogout()"><span class="ico">🚪</span><span>Cerrar sesión</span></button></div>
+      <div class="sb-foot"><button class="al" style="width:100%;border:none;cursor:pointer" onclick="doLogout()"><span class="ico">&#128682;</span><span>Cerrar sesión</span></button></div>
     </aside>
 
     <!-- BODY -->
@@ -206,7 +230,7 @@
         <div class="topbar-title" id="tbTitle">Dashboard</div>
         <div style="display:flex;align-items:center;gap:12px">
           <span style="font-size:.8rem;color:var(--text-muted)">Sesión: <strong id="tbUser">admin</strong></span>
-          <div style="width:30px;height:30px;border-radius:50%;background:rgba(229,85,85,.15);border:1px solid rgba(229,85,85,.25);display:flex;align-items:center;justify-content:center;font-size:.8rem">⚙</div>
+          <div style="width:30px;height:30px;border-radius:50%;background:rgba(229,85,85,.15);border:1px solid rgba(229,85,85,.25);display:flex;align-items:center;justify-content:center;font-size:.8rem">&#9881;</div>
         </div>
       </div>
       <div class="admin-content">
@@ -313,24 +337,25 @@
         <div class="asec" id="s-config">
           <div class="sc-grid">
             <div class="sc"><h4>Precios de planes</h4>
-              <div class="sc-row"><label>Plan 1 mes ($/mes)</label><input type="number" class="form-input" value="25000" style="width:110px;text-align:right"/></div>
-              <div class="sc-row"><label>Plan 3 meses ($/mes)</label><input type="number" class="form-input" value="24000" style="width:110px;text-align:right"/></div>
-              <div class="sc-row"><label>Plan 6 meses ($/mes)</label><input type="number" class="form-input" value="23000" style="width:110px;text-align:right"/></div>
-              <div class="sc-row"><label>Plan 12 meses ($/mes)</label><input type="number" class="form-input" value="21000" style="width:110px;text-align:right"/></div>
-              <button class="btn btn-gold btn-sm" style="margin-top:14px" onclick="showToast('Precios actualizados ✓','success')">Guardar</button>
+              <div class="sc-row"><label>Plan 1 mes ($/mes)</label><input id="adminPrice1m" type="number" class="form-input" value="25000" style="width:110px;text-align:right"/></div>
+              <div class="sc-row"><label>Plan 3 meses ($/mes)</label><input id="adminPrice3m" type="number" class="form-input" value="24000" style="width:110px;text-align:right"/></div>
+              <div class="sc-row"><label>Plan 6 meses ($/mes)</label><input id="adminPrice6m" type="number" class="form-input" value="23000" style="width:110px;text-align:right"/></div>
+              <div class="sc-row"><label>Plan 12 meses ($/mes)</label><input id="adminPrice12m" type="number" class="form-input" value="21000" style="width:110px;text-align:right"/></div>
+              <button class="btn btn-gold btn-sm" style="margin-top:14px" onclick="saveAdminPlanPrices()">Guardar</button>
             </div>
             <div class="sc"><h4>Límites de la plataforma</h4>
-              <div class="sc-row"><label>Máx. imágenes por negocio</label><input type="number" class="form-input" value="10" style="width:70px;text-align:right"/></div>
-              <div class="sc-row"><label>Máx. promociones por mes</label><input type="number" class="form-input" value="4" style="width:70px;text-align:right"/></div>
-              <div class="sc-row"><label>Días de prueba gratuita</label><input type="number" class="form-input" value="30" style="width:70px;text-align:right"/></div>
-              <div class="sc-row"><label>Días aviso vencimiento</label><input type="number" class="form-input" value="5" style="width:70px;text-align:right"/></div>
-              <button class="btn btn-gold btn-sm" style="margin-top:14px" onclick="showToast('Límites guardados ✓','success')">Guardar</button>
+              <div class="sc-row"><label>Máx. imágenes por negocio</label><input id="adminMaxImages" type="number" class="form-input" value="10" style="width:70px;text-align:right"/></div>
+              <div class="sc-row"><label>Máx. promociones por mes</label><input id="adminMaxPromos" type="number" class="form-input" value="4" style="width:70px;text-align:right"/></div>
+              <div class="sc-row"><label>Días de prueba gratuita</label><input id="adminTrialDays" type="number" class="form-input" value="30" style="width:70px;text-align:right"/></div>
+              <div class="sc-row"><label>Días aviso vencimiento</label><input id="adminExpiryNoticeDays" type="number" class="form-input" value="5" style="width:70px;text-align:right"/></div>
+              <button class="btn btn-gold btn-sm" style="margin-top:14px" onclick="saveAdminPlatformLimits()">Guardar</button>
             </div>
             <div class="sc"><h4>Notificaciones</h4>
-              <div class="sc-row"><label>Alerta 5 días antes del vencimiento</label><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-              <div class="sc-row"><label>Notificación nuevo registro</label><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-              <div class="sc-row"><label>Confirmación automática de pago</label><div class="tog" onclick="this.classList.toggle('on')"></div></div>
-              <div class="sc-row"><label>Resumen semanal por correo</label><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="sc-row"><label>Alerta 5 días antes del vencimiento</label><div id="adminNotifyExpiration" class="tog on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="sc-row"><label>Notificación nuevo registro</label><div id="adminNotifyNewRegistration" class="tog on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="sc-row"><label>Confirmación automática de pago</label><div id="adminNotifyPaymentConfirmation" class="tog" onclick="this.classList.toggle('on')"></div></div>
+              <div class="sc-row"><label>Resumen semanal por correo</label><div id="adminNotifyWeeklySummary" class="tog on" onclick="this.classList.toggle('on')"></div></div>
+              <button class="btn btn-gold btn-sm" style="margin-top:14px" onclick="saveAdminNotifications()">Guardar</button>
             </div>
             <div class="sc"><h4>Acceso administrador</h4>
               <div class="form-group" style="margin-bottom:10px"><label class="form-label">Nombre completo</label><input type="text" class="form-input" id="newAdminName" placeholder="Nombre del administrador"/></div>
@@ -358,7 +383,7 @@
   <div class="dp" id="detailPanel"></div>
 </div>
 
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20260317c"></script>
 <script>
 // ── DATA ──────────────────────────────────────────────────────
 const SEED = [
@@ -681,10 +706,14 @@ function exportCSV(){
   showToast('CSV exportado ✓','success');
 }
 </script>
-<script src="js/api-client.js?v=20260311d"></script>
-<script src="js/integration.js?v=20260311d"></script>
+  <script src="js/api-client.js?v=20260317c"></script>
+  <script src="js/integration.js?v=20260317c"></script>
 </body>
 </html>
+
+
+
+
 
 
 

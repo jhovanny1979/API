@@ -1,4 +1,4 @@
-﻿// Regional baseline (UTC-5): Bogota / Lima / Quito.
+// Regional baseline (UTC-5): Bogota / Lima / Quito.
 window.CEB_REGION = Object.freeze({
   locale: 'es-419',
   timeZone: 'America/Bogota',
@@ -40,11 +40,55 @@ window.CEBFormat = {
     return '$' + this.number(value);
   }
 };
+
+// Defensive fix: if any mojibake string slips in, normalize it on load.
+function fixMojibakeText(value) {
+  const raw = String(value || "");
+  if (!/[\u00C3\u00C2\u00E2\u00F0]/.test(raw)) return raw;
+
+  let fixed = raw;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const next = decodeURIComponent(escape(fixed));
+      if (next === fixed) break;
+      fixed = next;
+    } catch (e) {
+      break;
+    }
+  }
+
+  return fixed;
+}
+function normalizeEncodingInDOM(root) {
+  const base = root || document.body;
+  if (!base) return;
+
+  const walker = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const original = node.nodeValue || "";
+    const corrected = fixMojibakeText(original);
+    if (corrected !== original) node.nodeValue = corrected;
+    node = walker.nextNode();
+  }
+
+  const attrsToFix = ["title", "placeholder", "aria-label", "alt"];
+  document.querySelectorAll("*").forEach((el) => {
+    attrsToFix.forEach((attr) => {
+      const current = el.getAttribute(attr);
+      if (!current) return;
+      const corrected = fixMojibakeText(current);
+      if (corrected !== current) el.setAttribute(attr, corrected);
+    });
+  });
+}
+
+window.CEBFixEncodingNow = normalizeEncodingInDOM;
 /* ============================================================
    COMERCIO E-BOGOTÁ — Shared JS Utilities
    ============================================================ */
 
-// â”€â”€ Toast Notifications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Toast Notifications ──────────────────────────────────────
 function showToast(msg, type = 'info', duration = 3500) {
   let container = document.getElementById('toast-container');
   if (!container) {
@@ -52,10 +96,13 @@ function showToast(msg, type = 'info', duration = 3500) {
     container.id = 'toast-container';
     document.body.appendChild(container);
   }
-  const icons = { success: '✓', error: '✕', info: 'â—†' };
+  const icons = { success: 'OK', error: 'X', info: 'i' };
   const t = document.createElement('div');
   t.className = `toast ${type}`;
-  t.innerHTML = `<span>${icons[type] || 'â—†'}</span> ${msg}`;
+  const icon = document.createElement('span');
+  icon.textContent = icons[type] || 'i';
+  t.appendChild(icon);
+  t.appendChild(document.createTextNode(' ' + String(msg || '')));
   container.appendChild(t);
   setTimeout(() => {
     t.style.opacity = '0';
@@ -64,8 +111,7 @@ function showToast(msg, type = 'info', duration = 3500) {
     setTimeout(() => t.remove(), 300);
   }, duration);
 }
-
-// â”€â”€ Reveal on Scroll â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Reveal on Scroll ─────────────────────────────────────────
 function initReveal() {
   const obs = new IntersectionObserver(entries => {
     entries.forEach(e => {
@@ -75,7 +121,7 @@ function initReveal() {
   document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
 }
 
-// â”€â”€ Active Nav â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Active Nav ───────────────────────────────────────────────
 function initActiveNav() {
   const current = location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('.nav-menu a').forEach(a => {
@@ -86,7 +132,261 @@ function initActiveNav() {
   });
 }
 
-// â”€â”€ Form Validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function rememberFrontendHost() {
+  const host = (window.location && window.location.hostname) ? String(window.location.hostname).trim() : '';
+  if (!host || host === '127.0.0.1' || host === 'localhost') return;
+  try {
+    localStorage.setItem('ceb_front_host', host);
+  } catch (e) {
+    // no-op
+  }
+}
+
+function forceApiBaseToRuntimeHostWhenRemote() {
+  const host = (window.location && window.location.hostname) ? String(window.location.hostname).trim() : '';
+  if (!host || host === '127.0.0.1' || host === 'localhost') return;
+  const runtimeApi = 'http://' + host + ':8000/api/v1';
+  let stored = '';
+  try {
+    stored = String(localStorage.getItem('ceb_api_base') || '').trim();
+  } catch (e) {
+    stored = '';
+  }
+  if (!stored || /127\.0\.0\.1|localhost/i.test(stored)) {
+    try {
+      localStorage.setItem('ceb_api_base', runtimeApi);
+    } catch (e) {
+      // no-op
+    }
+  }
+}
+
+function normalizeLocalhostLinks() {
+  document.querySelectorAll('a[href^="http://127.0.0.1:5500"], a[href^="http://localhost:5500"]').forEach((anchor) => {
+    const href = anchor.getAttribute('href') || '';
+    try {
+      const parsed = new URL(href);
+      const normalized = String(parsed.pathname || '/').replace(/^\//, '') + (parsed.search || '') + (parsed.hash || '');
+      anchor.setAttribute('href', normalized || 'index.html');
+    } catch (e) {
+      // no-op
+    }
+  });
+}
+
+function normalizeNativeAppLinks() {
+  if (!document.documentElement.classList.contains('native-app')) return;
+  document.querySelectorAll('a[href]').forEach((anchor) => {
+    var href = String(anchor.getAttribute('href') || '').trim();
+    if (!href) return;
+    if (href[0] === '#') return;
+    if (/^(javascript:|mailto:|tel:)/i.test(href)) return;
+    if (/app=1/i.test(href)) return;
+
+    try {
+      var url = new URL(href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (!/\.html$/i.test(url.pathname || '')) return;
+
+      url.searchParams.set('app', '1');
+      var fileName = String(url.pathname || '').split('/').pop() || 'index.html';
+      anchor.setAttribute('href', fileName + (url.search || '') + (url.hash || ''));
+    } catch (e) {
+      // no-op
+    }
+  });
+}
+
+function initMobileNav() {
+  if (document.documentElement.classList.contains('native-app')) return;
+  const nav = document.querySelector('.main-nav');
+  if (!nav) return;
+  const menu = nav.querySelector('.nav-menu');
+  if (!menu) return;
+
+  let toggle = nav.querySelector('.nav-toggle');
+  if (!toggle) {
+    toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nav-toggle';
+    toggle.setAttribute('aria-label', 'Abrir menu');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '' +
+      '<span class="nav-toggle-bar"></span>' +
+      '<span class="nav-toggle-bar"></span>' +
+      '<span class="nav-toggle-bar"></span>';
+    nav.insertBefore(toggle, menu);
+  }
+
+  if (toggle.dataset.bound === '1') return;
+  toggle.dataset.bound = '1';
+
+  const closeMenu = () => {
+    nav.classList.remove('menu-open');
+    document.body.classList.remove('nav-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Abrir menu');
+  };
+
+  const openMenu = () => {
+    nav.classList.add('menu-open');
+    document.body.classList.add('nav-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', 'Cerrar menu');
+  };
+
+  toggle.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (nav.classList.contains('menu-open')) closeMenu();
+    else openMenu();
+  });
+
+  menu.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 900) closeMenu();
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    if (window.innerWidth > 900) return;
+    if (!nav.contains(event.target)) closeMenu();
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900) closeMenu();
+  });
+}
+
+function initNativeViewportInsets() {
+  var params = null;
+  var nativeQueryFlag = false;
+  try {
+    params = new URLSearchParams(String((window.location && window.location.search) || ""));
+    nativeQueryFlag = params.get("app") === "1";
+  } catch (e) {
+    nativeQueryFlag = false;
+  }
+
+  if (nativeQueryFlag) {
+    try { sessionStorage.setItem("ceb_native_app", "1"); } catch (e) {}
+    try { localStorage.setItem("ceb_native_app", "1"); } catch (e) {}
+  }
+
+  var nativeSessionFlag = false;
+  try { nativeSessionFlag = sessionStorage.getItem("ceb_native_app") === "1"; } catch (e) { nativeSessionFlag = false; }
+  var nativeLocalFlag = false;
+  try { nativeLocalFlag = localStorage.getItem("ceb_native_app") === "1"; } catch (e) { nativeLocalFlag = false; }
+
+  var ua = String((navigator && navigator.userAgent) || '');
+  var isAndroidWebView = /Android/i.test(ua) && /;\s*wv\)/i.test(ua);
+  var isLikelyCapacitorUA = /Capacitor/i.test(ua);
+  var isNativeCapacitor = false;
+  try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+      isNativeCapacitor = !!window.Capacitor.isNativePlatform();
+    }
+  } catch (e) {
+    isNativeCapacitor = false;
+  }
+
+  if (isNativeCapacitor || isAndroidWebView || isLikelyCapacitorUA) {
+    try { localStorage.setItem("ceb_native_app", "1"); } catch (e) {}
+  }
+
+  var isNativeApp = nativeQueryFlag || nativeSessionFlag || nativeLocalFlag || isNativeCapacitor || isAndroidWebView || isLikelyCapacitorUA;
+  if (!isNativeApp) return;
+
+  document.documentElement.classList.add('native-app');
+  document.body.classList.add('native-app');
+  // Keep content below status bar and above Android system navigation.
+  document.documentElement.style.setProperty('--safe-top', 'max(env(safe-area-inset-top, 0px), 34px)');
+  document.documentElement.style.setProperty('--safe-bottom', 'max(env(safe-area-inset-bottom, 0px), 56px)');
+}
+
+function configureNativeSystemBars() {
+  try {
+    if (!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())) return;
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    var statusBar = plugins.StatusBar;
+    if (!statusBar) return;
+
+    if (typeof statusBar.setOverlaysWebView === 'function') {
+      statusBar.setOverlaysWebView({ overlay: false }).catch(function () {});
+    }
+    if (typeof statusBar.setBackgroundColor === 'function') {
+      statusBar.setBackgroundColor({ color: '#0E0E0E' }).catch(function () {});
+    }
+    if (typeof statusBar.setStyle === 'function') {
+      // Dark background in app header requires light system icons for visibility.
+      statusBar.setStyle({ style: 'LIGHT' }).catch(function () {});
+    }
+  } catch (e) {
+    // no-op
+  }
+}
+
+function initNativeBottomTabs() {
+  var isNative = document.documentElement.classList.contains('native-app');
+  if (!isNative) return;
+  if (document.getElementById('cebAppTabbar')) return;
+
+  var page = String((window.location && window.location.pathname) || '').split('/').pop().toLowerCase() || 'index.html';
+  var hash = String((window.location && window.location.hash) || '').toLowerCase();
+  var appQ = '?app=1';
+
+  var tabs = [
+    {
+      id: 'home',
+      label: 'Inicio',
+      href: 'index.html' + appQ,
+      icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9.8V21h14V9.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
+    {
+      id: 'directory',
+      label: 'Negocios',
+      href: 'negocio.html' + appQ,
+      icon: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 10h8M8 14h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    },
+    {
+      id: 'plans',
+      label: 'Planes',
+      href: 'index.html' + appQ + '#planes',
+      icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    },
+    {
+      id: 'panel',
+      label: 'Panel',
+      href: 'panel.html' + appQ,
+      icon: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0116 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    }
+  ];
+
+  var activeId = 'home';
+  if (page === 'negocio.html') activeId = 'directory';
+  else if (page === 'panel.html') activeId = 'panel';
+  else if (page === 'registro.html') activeId = 'panel';
+  else if (page === 'admin.html') activeId = 'panel';
+  else if (page === 'index.html' && hash.indexOf('#planes') === 0) activeId = 'plans';
+
+  var nav = document.createElement('nav');
+  nav.id = 'cebAppTabbar';
+  nav.className = 'app-tabbar';
+  nav.setAttribute('aria-label', 'Menu de app');
+
+  nav.innerHTML = tabs.map(function (tab) {
+    var cls = 'app-tab' + (tab.id === activeId ? ' active' : '');
+    return '' +
+      '<a class="' + cls + '" href="' + tab.href + '">' +
+        '<span class="app-tab-ico" aria-hidden="true">' + tab.icon + '</span>' +
+        '<span class="app-tab-label">' + tab.label + '</span>' +
+      '</a>';
+  }).join('');
+
+  document.body.appendChild(nav);
+  document.body.classList.add('app-tabbar-on');
+}
+
+// ── Form Validation ──────────────────────────────────────────
 function validateField(input) {
   const group = input.closest('.form-group');
   if (!group) return true;
@@ -127,7 +427,7 @@ function validateForm(form) {
   return valid;
 }
 
-// â”€â”€ Image Preview Helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Image Preview Helper ─────────────────────────────────────
 function previewImage(file, imgEl, callback) {
   if (!file || !file.type.startsWith('image/')) return;
   const reader = new FileReader();
@@ -138,7 +438,7 @@ function previewImage(file, imgEl, callback) {
   reader.readAsDataURL(file);
 }
 
-// â”€â”€ LocalStorage helpers (simulate session) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── LocalStorage helpers (simulate session) ──────────────────
 const Store = {
   set(key, val) { try { localStorage.setItem('ceb_' + key, JSON.stringify(val)); } catch(e){} },
   get(key, def = null) {
@@ -147,7 +447,7 @@ const Store = {
   remove(key) { try { localStorage.removeItem('ceb_' + key); } catch(e){} }
 };
 
-// â”€â”€ Slug generator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Slug generator ────────────────────────────────────────────
 function slugify(str) {
   return (str || '')
     .toLowerCase()
@@ -158,14 +458,14 @@ function slugify(str) {
     .replace(/-+/g, '-');
 }
 
-// â”€â”€ Build direct negocio URL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Build direct negocio URL ──────────────────────────────────
 function buildNegocioURL(nombre) {
   const slug = slugify(nombre);
   const base = window.location.href.replace(/panel\.html.*$/, '');
   return `${base}negocio.html?empresa=${slug}`;
 }
 
-// â”€â”€ Save negocio to multi-business store â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Save negocio to multi-business store ─────────────────────
 function saveNegocioToStore(data) {
   const slug = slugify(data.nombre || '');
   if (!slug) return;
@@ -174,9 +474,17 @@ function saveNegocioToStore(data) {
   Store.set('negocios', all);
 }
 
-// â”€â”€ Init on DOMContentLoaded â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Init on DOMContentLoaded ──────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  initNativeViewportInsets();
+  configureNativeSystemBars();
+  initNativeBottomTabs();
+  rememberFrontendHost();
+  forceApiBaseToRuntimeHostWhenRemote();
+  normalizeLocalhostLinks();
+  normalizeNativeAppLinks();
+  normalizeEncodingInDOM(document.body);
+  initMobileNav();
   initReveal();
   initActiveNav();
 });
-

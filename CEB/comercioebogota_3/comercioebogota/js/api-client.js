@@ -1,13 +1,20 @@
-﻿(function () {
+(function () {
   const runtimeHost = (window.location && window.location.hostname) ? window.location.hostname : '127.0.0.1';
-  const DEFAULT_API_BASE = 'http://' + runtimeHost + ':8000/api/v1';
-  const FALLBACK_API_BASES = [DEFAULT_API_BASE, 'http://127.0.0.1:8000/api/v1', 'http://localhost:8000/api/v1'];
+  const isLocalRuntime = runtimeHost === '127.0.0.1' || runtimeHost === 'localhost';
+  const RUNTIME_HOST_API_BASE = 'http://' + runtimeHost + ':8000/api/v1';
+  const DEFAULT_API_BASE = isLocalRuntime
+    ? ('http://' + runtimeHost + ':8000/api/v1')
+    : '/api/v1';
+  const FALLBACK_API_BASES = isLocalRuntime
+    ? [DEFAULT_API_BASE, '/api/v1', 'http://127.0.0.1:8000/api/v1', 'http://localhost:8000/api/v1']
+    : [DEFAULT_API_BASE, RUNTIME_HOST_API_BASE, 'http://127.0.0.1:8000/api/v1', 'http://localhost:8000/api/v1'];
   const TOKEN_KEY = 'ceb_api_token';
   const ADMIN_TOKEN_KEY = 'ceb_admin_api_token';
 
   function normalizeBaseUrl(url) {
     if (!url || typeof url !== 'string') return DEFAULT_API_BASE;
     const cleaned = url.trim().replace(/\/+$/, '').replace(/\/api\/v1\.?$/i, '/api/v1');
+    if (cleaned.charAt(0) === '/') return cleaned;
     if (!/^https?:\/\//i.test(cleaned)) return DEFAULT_API_BASE;
     return cleaned;
   }
@@ -36,7 +43,25 @@
     return String(detail);
   }
 
-  let API_BASE = normalizeBaseUrl(window.CEB_API_BASE || localStorage.getItem('ceb_api_base') || DEFAULT_API_BASE);
+  function sanitizeRawErrorText(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return '';
+    if (/<(?:!doctype|html|head|body|title|h1|p)\b/i.test(raw)) {
+      return 'El frontend no pudo enviar la solicitud al backend. Inicia con START_CEB.bat o START_CEB_MOVIL.bat.';
+    }
+    return raw.replace(/\s+/g, ' ').trim();
+  }
+
+  function readPersistedApiBase() {
+    const raw = String(localStorage.getItem('ceb_api_base') || '').trim();
+    if (!raw) return '';
+    if (!isLocalRuntime) {
+      if (/127\.0\.0\.1|localhost/i.test(raw)) return '';
+    }
+    return raw;
+  }
+
+  let API_BASE = normalizeBaseUrl(window.CEB_API_BASE || readPersistedApiBase() || DEFAULT_API_BASE);
 
   function getToken(isAdmin) {
     const key = isAdmin ? ADMIN_TOKEN_KEY : TOKEN_KEY;
@@ -100,12 +125,15 @@
       try {
         payload = JSON.parse(txt);
       } catch (e) {
-        payload = { message: txt };
+        payload = { message: sanitizeRawErrorText(txt) || txt };
       }
     }
 
     if (!response.ok) {
-      throw new Error(extractApiErrorMessage(payload));
+      const apiError = new Error(extractApiErrorMessage(payload));
+      apiError.status = response.status;
+      apiError.baseUrl = baseUrl;
+      throw apiError;
     }
 
     return payload;
@@ -127,8 +155,14 @@
         return payload;
       } catch (err) {
         lastError = err;
+        const status = Number((err && err.status) || 0);
         const msg = String((err && err.message) || '');
         const isNetworkError = !!err && (err.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(msg));
+        const shouldTryAnotherBase =
+          (!isNetworkError && [404, 405, 501, 502, 503].indexOf(status) >= 0);
+        if (shouldTryAnotherBase) {
+          continue;
+        }
         if (!isNetworkError) {
           throw err;
         }
@@ -138,7 +172,7 @@
     const msg = String((lastError && lastError.message) || '');
     const isNetworkError = !!lastError && (lastError.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(msg));
     if (isNetworkError) {
-      throw new Error('No hay conexion con el backend en ' + API_BASE + '. Verifica START_CEB.bat, backend en puerto 8000 y vuelve a iniciar sesion.');
+      throw new Error('No hay conexion con el backend en ' + API_BASE + '. Verifica START_CEB.bat y vuelve a iniciar sesion.');
     }
     throw lastError || new Error('Error de red');
   }
@@ -161,12 +195,30 @@
 
     getBusiness: function () { return request('/me/business', { method: 'GET' }, false); },
     upsertBusiness: function (body) { return request('/me/business', { method: 'PUT', body: JSON.stringify(body) }, false); },
+    uploadBusinessImage: function (formData) { return request('/me/business/images', { method: 'POST', body: formData }, false); },
+    deleteBusinessImage: function (imageId) { return request('/me/business/images?image_id=' + encodeURIComponent(imageId), { method: 'DELETE' }, false); },
     listPromotions: function () { return request('/me/promotions', { method: 'GET' }, false); },
     uploadPromotionImage: function (formData) { return request('/me/promotions/images', { method: 'POST', body: formData }, false); },
     createPromotion: function (body) { return request('/me/promotions', { method: 'POST', body: JSON.stringify(body) }, false); },
+    updatePromotion: function (id, body) { return request('/me/promotions/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(body) }, false); },
     publishPromotion: function (id) { return request('/me/promotions/' + id + '/publish', { method: 'POST' }, false); },
     relaunchPromotion: function (id) { return request('/me/promotions/' + id + '/relaunch', { method: 'POST' }, false); },
+    deletePromotion: function (id) { return request('/me/promotions/' + encodeURIComponent(id), { method: 'DELETE' }, false); },
+    waListContacts: function () { return request('/me/wa/contacts', { method: 'GET' }, false); },
+    waCreateContact: function (body) { return request('/me/wa/contacts', { method: 'POST', body: JSON.stringify(body) }, false); },
+    waDeleteContact: function (id) { return request('/me/wa/contacts/' + encodeURIComponent(id), { method: 'DELETE' }, false); },
+    waListPromotions: function () { return request('/me/wa/promotions', { method: 'GET' }, false); },
+    waCreatePromotion: function (body) { return request('/me/wa/promotions', { method: 'POST', body: JSON.stringify(body) }, false); },
+    waDeletePromotion: function (id) { return request('/me/wa/promotions/' + encodeURIComponent(id), { method: 'DELETE' }, false); },
+    waUploadPromotionImage: function (formData) { return request('/me/wa/promotions/images', { method: 'POST', body: formData }, false); },
+    waListSent: function (promoId) {
+      var suffix = promoId ? ('?promo_id=' + encodeURIComponent(promoId)) : '';
+      return request('/me/wa/sent' + suffix, { method: 'GET' }, false);
+    },
+    waMarkSent: function (body) { return request('/me/wa/sent', { method: 'POST', body: JSON.stringify(body) }, false); },
     listPlans: function () { return request('/me/plans', { method: 'GET' }, false); },
+    currentSubscription: function () { return request('/me/subscriptions/current', { method: 'GET' }, false); },
+    publicPlatformSettings: function () { return request('/public/platform-settings', { method: 'GET' }, false); },
     activateCode: function (body) { return request('/me/subscriptions/activate-code', { method: 'POST', body: JSON.stringify(body) }, false); },
     upgradeSubscription: function (body) { return request('/me/subscriptions/upgrade', { method: 'POST', body: JSON.stringify(body) }, false); },
     submitReceipt: function (formData) { return request('/me/payments/receipts', { method: 'POST', body: formData }, false); },
@@ -185,6 +237,11 @@
     adminListUsers: function () { return request('/admin/users', { method: 'GET' }, true); },
     adminCreateUser: function (body) { return request('/admin/users', { method: 'POST', body: JSON.stringify(body) }, true); },
     adminDeleteUser: function (id) { return request('/admin/users/' + id, { method: 'DELETE' }, true); },
+    adminListPlans: function () { return request('/admin/plans', { method: 'GET' }, true); },
+    adminUpdatePlans: function (body) { return request('/admin/plans', { method: 'PUT', body: JSON.stringify(body || []) }, true); },
+    adminUpdateLimits: function (body) { return request('/admin/limits', { method: 'PUT', body: JSON.stringify(body || {}) }, true); },
+    adminGetPlatformSettings: function () { return request('/admin/platform-settings', { method: 'GET' }, true); },
+    adminUpdatePlatformSettings: function (body) { return request('/admin/platform-settings', { method: 'PUT', body: JSON.stringify(body || {}) }, true); },
     adminListBusinesses: function () { return request('/admin/businesses', { method: 'GET' }, true); },
     adminListClients: function () { return request('/admin/clients', { method: 'GET' }, true); },
     adminListPromotions: function () { return request('/admin/promotions', { method: 'GET' }, true); },

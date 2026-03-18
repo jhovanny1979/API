@@ -26,12 +26,17 @@ from app.schemas.api import (
     AdminBusinessOut,
     AdminClientOut,
     AdminCreateIn,
+    AdminLimitsUpdateIn,
     AdminLoginIn,
+    AdminPlatformSettingsIn,
+    AdminPlanUpdateIn,
     AdminPromotionOut,
     AuditOut,
     DashboardOut,
     MessageResponse,
     OutboxOut,
+    PlanOut,
+    PlatformSettingsOut,
     PromoCodeCreateIn,
     PromoCodeOut,
     ReceiptDecisionIn,
@@ -41,8 +46,16 @@ from app.schemas.api import (
 )
 from app.services.audit import log_action
 from app.services.notifications import queue_notification
+from app.services.platform_settings import get_platform_settings_row, serialize_platform_settings
 
 router = APIRouter()
+
+DEFAULT_PLAN_CATALOG: list[tuple[str, str, int, int]] = [
+    ('PLAN_1M', 'Plan 1 Mes', 1, 25000),
+    ('PLAN_3M', 'Plan 3 Meses', 3, 72000),
+    ('PLAN_6M', 'Plan 6 Meses', 6, 138000),
+    ('PLAN_12M', 'Plan 12 Meses', 12, 252000),
+]
 
 
 def _user_out(user: User) -> UserOut:
@@ -102,6 +115,90 @@ def _plan_map(db: Session, plan_ids: set[UUID]) -> dict[UUID, SubscriptionPlan]:
     return {p.id: p for p in rows}
 
 
+def _plan_out(row: SubscriptionPlan) -> PlanOut:
+    return PlanOut(
+        id=row.id,
+        code=row.code,
+        name=row.name,
+        months=row.months,
+        price_cop=row.price_cop,
+        max_images=row.max_images,
+        max_promotions_month=row.max_promotions_month,
+    )
+
+
+def _active_plans(db: Session) -> list[SubscriptionPlan]:
+    rows = db.scalars(
+        select(SubscriptionPlan)
+        .where(SubscriptionPlan.is_active.is_(True))
+        .order_by(SubscriptionPlan.months.asc(), SubscriptionPlan.code.asc())
+    ).all()
+    if rows:
+        return rows
+
+    # Local resilience: if no active plans exist, bootstrap from existing rows
+    # by months (legacy codes) or create the default catalog.
+    existing = db.scalars(select(SubscriptionPlan).order_by(SubscriptionPlan.months.asc(), SubscriptionPlan.created_at.asc())).all()
+    by_months: dict[int, SubscriptionPlan] = {}
+    for row in existing:
+        month_key = int(row.months or 0)
+        if month_key > 0 and month_key not in by_months:
+            by_months[month_key] = row
+
+    changed = False
+    for code, name, months, price in DEFAULT_PLAN_CATALOG:
+        row = by_months.get(months)
+        if row is None:
+            db.add(
+                SubscriptionPlan(
+                    code=code,
+                    name=name,
+                    months=months,
+                    price_cop=price,
+                    max_images=10,
+                    max_promotions_month=4,
+                    is_active=True,
+                )
+            )
+            changed = True
+            continue
+
+        if not row.is_active:
+            row.is_active = True
+            changed = True
+        if row.max_images is None or int(row.max_images) < 1:
+            row.max_images = 10
+            changed = True
+        if row.max_promotions_month is None or int(row.max_promotions_month) < 1:
+            row.max_promotions_month = 4
+            changed = True
+        if not row.name:
+            row.name = name
+            changed = True
+
+    if changed:
+        db.commit()
+
+    return db.scalars(
+        select(SubscriptionPlan)
+        .where(SubscriptionPlan.is_active.is_(True))
+        .order_by(SubscriptionPlan.months.asc(), SubscriptionPlan.code.asc())
+    ).all()
+
+
+def _managed_plans(db: Session) -> list[SubscriptionPlan]:
+    rows = db.scalars(
+        select(SubscriptionPlan)
+        .where(
+            SubscriptionPlan.is_active.is_(True),
+            SubscriptionPlan.price_cop > 0,
+            ~SubscriptionPlan.code.ilike('TRIAL%'),
+        )
+        .order_by(SubscriptionPlan.months.asc(), SubscriptionPlan.code.asc())
+    ).all()
+    return rows
+
+
 @router.post('/login', response_model=TokenResponse)
 def admin_login(payload: AdminLoginIn, db: Session = Depends(get_db)) -> TokenResponse:
     identifier = (payload.identifier or payload.email or '').strip()
@@ -125,6 +222,117 @@ def admin_login(payload: AdminLoginIn, db: Session = Depends(get_db)) -> TokenRe
 def list_admin_users(db: Session = Depends(get_db), admin: User = Depends(get_current_admin)) -> list[UserOut]:
     rows = db.scalars(select(User).where(User.role == RoleEnum.admin).order_by(User.created_at.asc())).all()
     return [_user_out(u) for u in rows]
+
+
+@router.get('/plans', response_model=list[PlanOut])
+def list_admin_plans(db: Session = Depends(get_db), admin: User = Depends(get_current_admin)) -> list[PlanOut]:
+    rows = _managed_plans(db)
+    return [_plan_out(r) for r in rows]
+
+
+@router.put('/plans', response_model=list[PlanOut])
+def update_admin_plans(
+    payload: list[AdminPlanUpdateIn],
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+) -> list[PlanOut]:
+    if not payload:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='No enviaste planes para actualizar')
+
+    managed_ids = {str(p.id) for p in _managed_plans(db)}
+    if not managed_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No hay planes administrables')
+
+    changed = 0
+    for item in payload:
+        row = db.get(SubscriptionPlan, item.id)
+        if not row or not row.is_active or str(row.id) not in managed_ids:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Plan no encontrado')
+        row.price_cop = int(item.price_cop)
+        changed += 1
+
+    log_action(
+        db,
+        actor_user_id=admin.id,
+        action='admin_plan_prices_update',
+        entity_type='subscription_plan',
+        entity_id='bulk',
+        metadata={'count': changed},
+    )
+    db.commit()
+    rows = _managed_plans(db)
+    return [_plan_out(r) for r in rows]
+
+
+@router.put('/limits', response_model=MessageResponse)
+def update_admin_limits(
+    payload: AdminLimitsUpdateIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+) -> MessageResponse:
+    rows = _managed_plans(db)
+    if not rows:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No hay planes activos')
+
+    for row in rows:
+        row.max_images = int(payload.max_images)
+        row.max_promotions_month = int(payload.max_promotions_month)
+
+    log_action(
+        db,
+        actor_user_id=admin.id,
+        action='admin_platform_limits_update',
+        entity_type='subscription_plan',
+        entity_id='bulk',
+        metadata={
+            'max_images': int(payload.max_images),
+            'max_promotions_month': int(payload.max_promotions_month),
+            'count': len(rows),
+        },
+    )
+    db.commit()
+    return MessageResponse(message='Limites actualizados correctamente')
+
+
+@router.get('/platform-settings', response_model=PlatformSettingsOut)
+def get_admin_platform_settings(db: Session = Depends(get_db), admin: User = Depends(get_current_admin)) -> PlatformSettingsOut:
+    row = get_platform_settings_row(db)
+    db.commit()
+    return serialize_platform_settings(row)
+
+
+@router.put('/platform-settings', response_model=PlatformSettingsOut)
+def update_admin_platform_settings(
+    payload: AdminPlatformSettingsIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+) -> PlatformSettingsOut:
+    row = get_platform_settings_row(db)
+    row.trial_days = int(payload.trial_days)
+    row.expiry_notice_days = int(payload.expiry_notice_days)
+    row.notify_expiration_alert = bool(payload.notify_expiration_alert)
+    row.notify_new_registration = bool(payload.notify_new_registration)
+    row.notify_payment_confirmation = bool(payload.notify_payment_confirmation)
+    row.notify_weekly_summary = bool(payload.notify_weekly_summary)
+
+    log_action(
+        db,
+        actor_user_id=admin.id,
+        action='admin_platform_settings_update',
+        entity_type='platform_settings',
+        entity_id=str(row.id),
+        metadata={
+            'trial_days': row.trial_days,
+            'expiry_notice_days': row.expiry_notice_days,
+            'notify_expiration_alert': row.notify_expiration_alert,
+            'notify_new_registration': row.notify_new_registration,
+            'notify_payment_confirmation': row.notify_payment_confirmation,
+            'notify_weekly_summary': row.notify_weekly_summary,
+        },
+    )
+    db.commit()
+    db.refresh(row)
+    return serialize_platform_settings(row)
 
 
 @router.post('/users', response_model=UserOut)
@@ -333,8 +541,9 @@ def approve_receipt(receipt_id: UUID, db: Session = Depends(get_db), admin: User
         sub.expires_at = datetime.now(UTC) + timedelta(days=30 * max(plan.months, 1))
         sub.approved_by_user_id = admin.id
 
+    platform_settings = get_platform_settings_row(db)
     business = db.get(Business, receipt.business_id)
-    if business:
+    if business and bool(platform_settings.notify_payment_confirmation):
         queue_notification(
             db,
             user_id=business.owner_user_id,
@@ -373,8 +582,9 @@ def reject_receipt(
         if sub:
             sub.status = SubscriptionStatusEnum.cancelled
 
+    platform_settings = get_platform_settings_row(db)
     business = db.get(Business, receipt.business_id)
-    if business:
+    if business and bool(platform_settings.notify_payment_confirmation):
         queue_notification(
             db,
             user_id=business.owner_user_id,
@@ -441,7 +651,11 @@ def create_promo_code(payload: PromoCodeCreateIn, db: Session = Depends(get_db),
     if exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Codigo ya existe')
 
-    code = PromoCode(code=payload.code.upper(), trial_days=payload.trial_days, created_by_user_id=admin.id)
+    trial_days = int(payload.trial_days)
+    if 'trial_days' not in payload.model_fields_set:
+        trial_days = int(serialize_platform_settings(get_platform_settings_row(db)).trial_days or trial_days)
+
+    code = PromoCode(code=payload.code.upper(), trial_days=trial_days, created_by_user_id=admin.id)
     db.add(code)
     log_action(db, actor_user_id=admin.id, action='promo_code_create', entity_type='promo_code', entity_id=str(code.id))
     db.commit()
